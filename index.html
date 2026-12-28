@@ -18,7 +18,7 @@
   header .conn { margin-left: auto; display: flex; gap: 10px; align-items: center; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: #888; display: inline-block; }
   .dot.on { background: #3ccf6e; }
-  main { display: grid; grid-template-columns: 360px 1fr; gap: 14px; padding: 14px 18px; height: calc(100vh - 52px); }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 14px; padding: 14px 18px; height: calc(100vh - 52px); }
   .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
   .panel h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -26,15 +26,18 @@
   input[type=text], input[type=password], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
-  .chk { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text); }
+  .chk { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 13px; color: var(--text); }
+  .chk label { margin: 0; color: inherit; font-size: 13px; }
   button { font: inherit; padding: 7px 14px; border-radius: 5px; border: 1px solid #b8bec7; background: #fff; cursor: pointer; }
+  button.small { padding: 4px 9px; font-size: 12px; }
   button.primary { background: var(--run); border-color: var(--run); color: #fff; font-weight: 600; }
   button.danger { background: var(--err); border-color: var(--err); color: #fff; }
   button:disabled { opacity: .45; cursor: default; }
   .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   #tests { overflow: auto; flex: 1; min-height: 120px; }
-  .test { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid #eef0f3; font-size: 13px; }
-  .test .name { flex: 1; }
+  .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 10px 0 2px; font-weight: 600; }
+  .test { display: flex; align-items: center; gap: 8px; padding: 4px 4px; border-bottom: 1px solid #eef0f3; font-size: 13px; }
+  .test .name { flex: 1; margin: 0; color: inherit; font-size: 13px; }
   .badge { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #eef0f3; color: var(--muted); white-space: nowrap; }
   .badge.run { background: var(--run-bg); color: var(--run); }
   .badge.ok { background: var(--ok-bg); color: var(--ok); }
@@ -66,11 +69,12 @@
   .logopts { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
   #nosupport { display: none; background: var(--err-bg); color: var(--err); padding: 10px 18px; font-weight: 600; }
+  details summary { cursor: pointer; font-size: 12px; color: var(--muted); margin-top: 10px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Tester iQGSM R1/R4 4G</h1><span class="ver">web v1.00</span>
+  <h1>Tester iQGSM R1/R4 4G</h1><span class="ver">web v1.11</span> <a href="diag.html" target="_blank" style="color:#aab4c0;font-size:12px">rozbor kódu DIAG</a>
   <div class="conn">
     <span class="dot" id="dot"></span><span id="connTxt">Nepřipojeno</span>
     <button id="btnConnect">Připojit tester</button>
@@ -91,21 +95,35 @@
       <label>Tel. číslo testeru (SIM v testeru)</label>
       <input type="text" id="tstNum" placeholder="+420...">
       <div class="row">
-        <div><label>Kód CODE pro test DTMF</label><input type="text" id="code" maxlength="6" placeholder="např. 4826"></div>
-        <div><label>Délka TIMER pro test [s]</label><input type="text" id="timerS" value="5"></div>
+        <div><label>Kód CODE (DTMF)</label><input type="text" id="code" maxlength="6" placeholder="např. 4826"></div>
+        <div><label>TIMER pro test [s]</label><input type="text" id="timerS" value="5"></div>
       </div>
-      <div class="chk"><input type="checkbox" id="factory"><label for="factory" style="margin:0;color:inherit">Zařízení po továrním resetu (nastavit heslo SMS PSW)</label></div>
-      <div class="chk"><input type="checkbox" id="cleanupDel" checked><label for="cleanupDel" style="margin:0;color:inherit">Po testu smazat číslo testeru ze seznamu</label></div>
+      <div class="chk"><input type="checkbox" id="factory"><label for="factory">Zařízení po továrním resetu (nastavit heslo SMS PSW)</label></div>
+      <div class="chk"><input type="checkbox" id="cleanupDel" checked><label for="cleanupDel">Po testu smazat číslo testeru ze seznamu</label></div>
+      <details>
+        <summary>Systémové testy a zrychlení</summary>
+        <div class="chk"><input type="checkbox" id="devFw"><label for="devFw">Zařízení má DEV firmware (TESTCODE: potvrzování, simulace poruch)</label></div>
+        <div class="chk"><input type="checkbox" id="pwrWired"><label for="pwrWired">Napájení zařízení spíná vnější relé na RA2 testeru (povel PWR)</label></div>
+        <div class="row">
+          <div><label>Délka simulované poruchy [min]</label><input type="text" id="simMin" value="2"></div>
+          <div><label>Počet výpadků napájení</label><input type="text" id="pwrCycles" value="1"></div>
+        </div>
+      </details>
       <div class="hint">Nastavení se ukládá jen v tomto prohlížeči.</div>
       <div class="btns">
         <button class="primary" id="btnStart" disabled>Spustit test</button>
         <button class="danger" id="btnStop" disabled>Zastavit</button>
-        <button id="btnAll">Vybrat vše</button>
-        <button id="btnNone">Nic</button>
       </div>
     </div>
     <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
       <h2>Testy</h2>
+      <div class="btns" style="margin:0 0 6px">
+        <button class="small" data-preset="zak">Výrobní</button>
+        <button class="small" data-preset="fun">Funkční vše</button>
+        <button class="small" data-preset="sys">Systémové</button>
+        <button class="small" data-preset="all">Vše</button>
+        <button class="small" data-preset="none">Nic</button>
+      </div>
       <div id="tests"></div>
     </div>
   </div>
@@ -118,6 +136,7 @@
         <span>Signál CSQ: <b id="stCsq">–</b></span>
         <span>Relé zařízení: <b id="stRel">–</b></span>
         <span>Vstup IN: <b id="stIn">–</b></span>
+        <span>Napájení: <b id="stPwr">–</b></span>
         <span>Hovor: <b id="stCall">–</b></span>
       </div>
     </div>
@@ -132,7 +151,7 @@
       </div>
       <div id="log"></div>
       <div class="manual">
-        <input type="text" id="manual" placeholder="Ruční povel testeru, např. STATUS, SMS +420... 1234 INFO, CALL +420..., IN 1">
+        <input type="text" id="manual" placeholder="Ruční povel testeru, např. STATUS, SMS +420... 1234 INFO, CALL +420..., IN 1, PWR 0">
         <button id="btnSend" disabled>Odeslat</button>
       </div>
     </div>
@@ -148,7 +167,7 @@ let port = null, writer = null, reader = null, connected = false;
 const lines = [];                   // všechny přijaté řádky {t, s}
 let rxBuf = '';
 let stopReq = false, running = false;
-const st = { rel: null, relMs: 0, inp: null, lte: '–', csq: '–', call: 'IDLE' };
+const st = { rel: null, inp: null, pwr: null, lte: '–', csq: '–', call: 'IDLE' };
 
 if (!('serial' in navigator)) { $('nosupport').style.display = 'block'; $('btnConnect').disabled = true; }
 
@@ -198,7 +217,7 @@ async function readLoop() {
 
 async function write(s) {
   if (!connected) throw new Error('Tester není připojen');
-  log('tx', '→ ' + s);
+  log('tx', '→ ' + s.replace(cfg.psw && cfg.psw.length === 4 ? new RegExp('\\b' + cfg.psw + '\\b', 'g') : /$^/, '****'));
   await writer.write(new TextEncoder().encode(s + '\r\n'));
 }
 
@@ -221,15 +240,15 @@ function onLine(s) {
   else if (s.startsWith('! ') || s.startsWith('ERR')) cls = 'err';
   else if (s.startsWith('EV SMS')) cls = 'sms';
   else if (s.startsWith('EV REL')) cls = 'rel';
-  else if (s.startsWith('OK ')) cls = 'ev';
-  log(cls, '← ' + s);
+  log(cls, '← ' + (cfg.psw && cfg.psw.length === 4 ? s.replace(new RegExp('\\b' + cfg.psw + '\\b', 'g'), '****') : s));
   let m;
   if ((m = s.match(/^EV LTE (\S+)(?: CSQ=(\d+))?/))) { st.lte = m[1]; if (m[2]) st.csq = m[2]; }
   if ((m = s.match(/^EV REL ([01]) (\d+)/))) { st.rel = +m[1]; }
-  if ((m = s.match(/^OK STATUS LTE=(\S+) CSQ=(\d+) IMEI=(\S*) REL=([01]) IN=([01]) CALL=(\S+)/))) {
-    st.lte = m[1]; st.csq = m[2]; st.rel = +m[4]; st.inp = +m[5]; st.call = m[6];
+  if ((m = s.match(/^OK STATUS LTE=(\S+) CSQ=(\d+) IMEI=(\S*) REL=([01]) IN=([01])(?: PWR=([01]))? CALL=(\S+)/))) {
+    st.lte = m[1]; st.csq = m[2]; st.rel = +m[4]; st.inp = +m[5]; st.pwr = m[6] === undefined ? null : +m[6]; st.call = m[7];
   }
   if ((m = s.match(/^OK IN ([01])/))) st.inp = +m[1];
+  if ((m = s.match(/^OK PWR ([01])/))) st.pwr = +m[1];
   if ((m = s.match(/^OK PING (.*)/))) $('stTester').textContent = m[1];
   if (s.startsWith('EV CALL END')) st.call = 'IDLE';
   else if ((m = s.match(/^EV CALL (\S+)/))) st.call = m[1];
@@ -242,6 +261,7 @@ function showStatus() {
   $('stCsq').textContent = st.csq;
   $('stRel').textContent = st.rel === null ? '–' : (st.rel ? 'SEPNUTO' : 'rozepnuto');
   $('stIn').textContent = st.inp === null ? '–' : (st.inp ? 'sepnut' : 'rozepnut');
+  $('stPwr').textContent = st.pwr === null ? '–' : (st.pwr ? 'zapnuto' : 'VYPNUTO');
   $('stCall').textContent = st.call;
 }
 
@@ -268,16 +288,25 @@ function esc(s) { return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 // ============================================================================
 class TestFail extends Error {}
 class TestStop extends Error {}
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+class TestSkip extends Error {}
 
-// Čeká na řádek (od indexu from), pro který pred vrátí pravdivou hodnotu. Vrací {i, s, m} nebo null.
+// Pauza přerušitelná tlačítkem Zastavit
+async function sleep(ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (stopReq && running) throw new TestStop('Zastaveno');
+    await new Promise(r => setTimeout(r, Math.min(200, ms - (Date.now() - t0))));
+  }
+}
+
+// Čeká na řádek (od indexu from), pro který pred vrátí pravdivou hodnotu. Vrací {i, s, m, t} nebo null.
 function waitFor(pred, timeoutMs, from = lines.length) {
   const t0 = Date.now();
   return new Promise((resolve, reject) => {
     (function poll() {
       for (; from < lines.length; from++) {
         const m = pred(lines[from].s);
-        if (m) { const r = { i: from, s: lines[from].s, m }; from++; return resolve(r); }
+        if (m) { const r = { i: from, s: lines[from].s, m, t: lines[from].t }; from++; return resolve(r); }
       }
       if (stopReq && running) return reject(new TestStop('Zastaveno'));
       if (Date.now() - t0 >= timeoutMs) return resolve(null);
@@ -289,7 +318,7 @@ function waitFor(pred, timeoutMs, from = lines.length) {
 // Znak, že tester povel přijal a začal ho provádět (příkaz pro modul ve výpisu)
 const ACK = { SMS: '> AT+CMGS', CALL: '> ATD', DTMF: '> AT+VTS', HANGUP: '> AT+CHUP', ANSWER: '> ATA', AT: '> AT' };
 
-// Povel testeru: čeká na "OK <povel>" / "ERR <povel>". Bez jakékoli reakce do 3 s jeden opakovaný pokus
+// Povel testeru: čeká na "OK <povel>" / "ERR <povel>". Bez jakékoli reakce do 3 s opakovaný pokus
 // (softwarový UART testeru může výjimečně ztratit znak).
 async function cmd(c, timeoutMs = 5000, mustOk = true) {
   const name = c.split(' ')[0].toUpperCase();
@@ -301,14 +330,14 @@ async function cmd(c, timeoutMs = 5000, mustOk = true) {
     const ack = await waitFor(s => res(s) || (ACK[name] && s.startsWith(ACK[name])), 3000, from);
     if (!ack) { log('info', 'Tester nereaguje, opakuji povel.'); continue; }
     const r = res(ack.s) ? ack : await waitFor(res, timeoutMs, ack.i + 1);
-    if (!r) throw new TestFail(`Tester nedokončil povel "${c}" do ${timeoutMs / 1000} s`);
+    if (!r) throw new TestFail(`Tester nedokončil povel "${name}" do ${timeoutMs / 1000} s`);
     if (r.s.startsWith('ERR BUSY')) { await sleep(1500); continue; }
     if (r.s.startsWith('ERR ?')) { log('info', 'Povel nepřijat (porušený přenos?), opakuji.'); continue; }
     if (r.s.startsWith('OK')) return r.s;
     if (mustOk) throw new TestFail(`Tester: ${r.s}`);
     return r.s;
   }
-  throw new TestFail(`Tester neodpověděl na povel "${c}"`);
+  throw new TestFail(`Tester neodpověděl na povel "${name}"`);
 }
 
 async function refreshStatus() { return cmd('STATUS'); }
@@ -317,8 +346,10 @@ async function refreshStatus() { return cmd('STATUS'); }
 // POMŮCKY PRO TESTY
 // ============================================================================
 const cfg = {};
+const exp = {};                     // očekávaná konfigurace zařízení (kontroluje se odpovědí CONFIG)
 const tail9 = n => n.replace(/\D/g, '').slice(-9);
 const isDut = n => tail9(n) === tail9(cfg.dut);
+const hms = s => s === 0 ? 'off' : [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
 
 function step(text) { log('step', '• ' + text); }
 function info(text) { log('info', text); }
@@ -331,30 +362,42 @@ async function sms(text) {
   await cmd('SMS ' + cfg.dut + ' ' + text, 75000);
   return from;
 }
-// Příkaz s heslem bez odpovědi (zařízení zpracuje; pauza, aby se SMS nepředbíhaly)
-async function setp(text) { await sms(cfg.psw + ' ' + text); await sleep(5000); }
 
-// Čeká na SMS od zařízení odpovídající re; vrací text
+// Příkaz s heslem, který jinak neodpovídá. S DEV FW (TESTCODE potvrzování) čeká na "OK",
+// jinak pauza, aby se SMS nepředbíhaly (zařízení má jeden buffer přijaté SMS).
+async function setp(text, changes) {
+  const f = await sms(cfg.psw + ' ' + text);
+  if (cfg.ack) await expectSms(/^OK$/, f, 90000, 'potvrzení OK');
+  else await sleep(5000);
+  if (changes) Object.assign(exp, changes);
+}
+// Neplatný příkaz: zařízení nesmí odpovědět ani s potvrzováním
+async function setBad(text) {
+  const f = await sms(cfg.psw + ' ' + text);
+  if (cfg.ack) await expectNoSms(f, 20000); else await sleep(5000);
+}
+
+// Čeká na SMS od zařízení odpovídající re (cizí "OK" z potvrzování přeskočí); vrací {text, i, t}
 async function expectSms(re, from, timeoutMs = 90000, what = 'odpověď SMS') {
   const r = await waitFor(s => {
     const m = s.match(/^EV SMS (\S*) (.*)$/);
-    return m && isDut(m[1]) && m[2];
+    return m && isDut(m[1]) && (re.test(m[2]) || m[2] !== 'OK') && m[2];
   }, timeoutMs, from);
   check(r, `Nepřišla ${what} do ${timeoutMs / 1000} s`);
   info('SMS od zařízení: ' + r.m);
   check(re.test(r.m), `Neočekávaný text SMS: "${r.m}" (očekáváno ${re})`);
-  return { text: r.m, i: r.i };
+  return { text: r.m, i: r.i, t: r.t };
 }
 async function expectNoSms(from, timeoutMs) {
   const r = await waitFor(s => { const m = s.match(/^EV SMS (\S*) /); return m && isDut(m[1]); }, timeoutMs, from);
   check(!r, 'Zařízení odpovědělo, i když nemělo: ' + (r && r.s));
 }
-// Čeká na změnu relé zkoušeného zařízení; vrací ms trvání předchozího stavu
+// Čeká na změnu relé zkoušeného zařízení; vrací {ms trvání předchozího stavu, t, i}
 async function expectRel(state, from, timeoutMs, what) {
   const r = await waitFor(s => { const m = s.match(/^EV REL ([01]) (\d+)/); return m && +m[1] === state && m; },
                           timeoutMs, from);
   check(r, `${what}: relé se ${state ? 'nesepnulo' : 'nerozepnulo'} do ${timeoutMs / 1000} s`);
-  return +r.m[2];
+  return { ms: +r.m[2], t: r.t, i: r.i };
 }
 async function expectNoRel(from, timeoutMs, what) {
   const r = await waitFor(s => s.startsWith('EV REL '), timeoutMs, from);
@@ -362,33 +405,147 @@ async function expectNoRel(from, timeoutMs, what) {
 }
 async function waitLine(prefix, from, timeoutMs) { return waitFor(s => s.startsWith(prefix) && s, timeoutMs, from); }
 
-// Zavolat zařízení a počkat, až hovor skončí (zařízení položí) – vrací index začátku
-async function callDut(maxS = 40) {
+// Zavolat zařízení a počkat, až hovor skončí (zařízení položí) – vrací {from, t0}
+async function callDut(maxS = 45) {
   step('Volám zařízení');
   const from = lines.length;
+  const t0 = Date.now();
   await cmd('CALL ' + cfg.dut, 15000);
   const end = await waitLine('EV CALL END', from, maxS * 1000);
   if (!end) { info('Zařízení hovor nepoložilo, pokládám.'); await cmd('HANGUP', 8000, false); }
-  return from;
+  return { from, t0 };
 }
-// Ujistit se, že relé je rozepnuté (TEXTOFF), před testem relé
+// Ujistit se, že relé je rozepnuté
 async function relayOffFirst() {
   await refreshStatus();
-  if (st.rel === 1) {
-    info('Relé je sepnuté, rozepínám SMS textem.');
-    const f = await sms(cfg.textOff);
-    await expectRel(0, f, 60000, 'Úvodní rozepnutí');
+  if (st.rel !== 1) return;
+  if (exp.control === 1) {
+    info('Relé je sepnuté, čekám na konec TIMER.');
+    await expectRel(0, 0, 90000, 'Úvodní rozepnutí');
+    return;
   }
+  info('Relé je sepnuté, rozepínám SMS textem.');
+  const f = await sms(exp.textoff || 'off');
+  await expectRel(0, f, 60000, 'Úvodní rozepnutí');
+  await sleep(3000);
+}
+
+// Rozbor odpovědí INFO, CONFIG a DIAG
+function parseInfo(t) {
+  const g = re => (t.match(re) || [])[1];
+  return { output: g(/OUTPUT: (on|off)/), input: g(/INPUT: (open|close)/), signal: g(/SIGNAL: ([\d-]+)/),
+           tel: +g(/TEL: (\d+)\//), cap: +g(/TEL: \d+\/(\d+)/), r4: /\(R4\./.test(t),
+           ver: g(/\((?:R4|R14G)\.([\d.]+),/), sn: g(/SN:(\d+)\)/) };
+}
+function parseConfig(t) {
+  const g = re => (t.match(re) || [])[1];
+  return { control: +g(/CONTROL: (\d)/), timer: g(/TIMER: ([\d:]+|off)/), delay: g(/DELAY:\s?([\d:]+|off)/),
+           numal: g(/NUMAL: ([^,]+)/), ring: +g(/RING:\s?(\d)/), texton: g(/TEXTON: (.*?), TEXTOFF:/),
+           textoff: g(/TEXTOFF: (.*?), CODE:/), code: g(/CODE: (on|off)/) };
+}
+// Kód DIAG "00-31-…-83" (14 dvojčíslí, viz FW/diag.c a diag.html): skupiny 1-7, 12, 13 = [za 7 dní, za 24 h]
+function parseDiag(t) {
+  const s = (t.match(/(\d\d(?:-\d\d){13})/) || [])[1];
+  check(s, 'Odpověď DIAG nemá formát kódu: ' + t);
+  const d = s.replace(/-/g, '').split('').map(Number);
+  let cs = 0;
+  for (let i = 0; i < 26; i++) cs = (cs + (i + 1) * d[i]) % 100;
+  check(cs === d[26] * 10 + d[27], 'Kód DIAG: nesouhlasí kontrolní číslo');
+  const pair = i => [d[i * 2], d[i * 2 + 1]];
+  const two = i => d[i * 2] * 10 + d[i * 2 + 1];
+  return { code: s, SIM: pair(0), SIG: pair(1), COM: pair(2), POR: pair(3), BOR: pair(4), FW: pair(5), MDM: pair(6),
+           signal: two(7), days: two(8), relay: two(9), reject: two(10), LPSW: pair(11), LCODE: pair(12) 
+}
+async function getInfo(timeoutMs = 90000) {
+  const f = await sms(cfg.psw + ' INFO');
+  const r = await expectSms(/^Info: OUTPUT:/, f, timeoutMs, 'odpověď INFO');
+  await sleep(2000);
+  return parseInfo(r.text);
+}
+async function getDiag() {
+  const f = await sms(cfg.psw + ' DIAG');
+  const r = await expectSms(/^DIAG: /, f, 90000, 'odpověď DIAG');
+  await sleep(2000);
+  return parseDiag(r.text);
+}
+async function eraseDiag() {
+  const f = await sms(cfg.psw + ' DIAG ERASE');
+  const r = await expectSms(/^DIAG: /, f, 90000, 'smazání DIAG');
+  await sleep(2000);
+  return parseDiag(r.text);
+}
+// CONFIG a porovnání se všemi očekávanými hodnotami (zachytí i nechtěné změny)
+async function verifyConfig(what = 'CONFIG') {
+  const f = await sms(cfg.psw + ' CONFIG');
+  const r = await expectSms(/^Config: CONTROL:/, f, 90000, 'odpověď CONFIG');
+  const c = parseConfig(r.text);
+  const bad = [];
+  const cmp = (k, want, got) => { if (want !== undefined && String(want).toLowerCase() !== String(got).toLowerCase()) bad.push(`${k} ${got} (má být ${want})`); };
+  cmp('CONTROL', exp.control, c.control);
+  cmp('TIMER', exp.timer, c.timer);
+  cmp('RING', exp.ring, c.ring);
+  cmp('CODE', exp.code, c.code);
+  cmp('TEXTON', exp.control === 1 ? 'off' : exp.texton, c.texton);
+  cmp('TEXTOFF', exp.control === 1 ? 'off' : exp.textoff, c.textoff);
+  if (cfg.dev === 'R4') {
+    cmp('DELAY', exp.delay, c.delay);
+    if (exp.numal !== undefined && (exp.numal === '--' ? c.numal !== '--' : tail9(exp.numal) !== tail9(c.numal || ''))) bad.push(`NUMAL ${c.numal} (má být ${exp.numal})`);
+  }
+  check(!bad.length, what + ': ' + bad.join(', '));
+  info(what + ' souhlasí.');
+  await sleep(2000);
+  return c;
+}
+// Po resetu / poruše: zařízení znovu v provozu (INFO s dlouhým čekáním; SMS doručí síť po přihlášení)
+async function waitDutBack(maxS = 300) {
+  step('Čekám, až zařízení znovu odpoví (max. ' + maxS + ' s)');
+  return getInfo(maxS * 1000);
+}
+// S DEV FW zapnout potvrzování (TESTCODE pozice e); code = další pozice
+async function testcode(code) {
+  const f = await sms(cfg.psw + ' TESTCODE ' + code);
+  await expectSms(new RegExp('^Testcode: ' + code.padEnd(5, '0')), f, 90000, 'potvrzení TESTCODE');
+  cfg.ack = code.padEnd(5, '0')[4] === '1';
+  await sleep(2000);
+}
+// Kontrola funkce po poruše: prozvonění přepne relé
+async function quickRing(what) {
+  await relayOffFirst();
+  const c = await callDut();
+  await expectRel(1, c.from, 30000, what);
+  if (exp.timer !== 'off') await expectRel(0, c.from, 30000 + (cfg.timerS * 1000), what + ' (konec TIMER)');
+  else { await sleep(3000); await callDut(); }
+}
+// Systémový test s TESTCODE: smazat DIAG, spustit simulaci, počkat, zkontrolovat záznam a funkci
+async function sysSim(code, waitS, expectCounts, what) {
+  check(cfg.devFw, 'Vyžaduje DEV FW');
+  await eraseDiag();
+  step(what);
+  await testcode(code);
+  info(`Čekám ${waitS} s na průběh simulace a obnovu`);
+  await sleep(waitS * 1000);
+  await waitDutBack();
+  if (cfg.devFw && code[0] !== '0') await testcode('00001');      // po resetu MCU je TESTCODE vypnut
+  const d = await getDiag();
+  info('DIAG ' + d.code + ': ' + ['SIM', 'SIG', 'COM', 'POR', 'BOR', 'FW', 'MDM'].map(k => k + ' ' + d[k].join('/')).join(', '));
+  const bad = Object.entries(expectCounts).filter(([k, v]) => !(d[k][1] >= v)).map(([k, v]) => `${k} ${d[k][1]} za 24 h (čekáno ≥ ${v})`);
+  if (!('FW' in expectCounts) && d.FW[1]) bad.push(`neočekávaný reset FW (${d.FW[1]}×)`);
+  if (d.BOR[1]) bad.push(`pokles napětí BOR (${d.BOR[1]}×)`);
+  check(!bad.length, 'DIAG: ' + bad.join(', '));
+  await quickRing(what + ' – funkce po obnově');
 }
 
 // ============================================================================
-// SEZNAM TESTŮ
+// SEZNAM TESTŮ  (grp: zak = výrobní, fun = funkční rozšířené, sys = systémové)
 // ============================================================================
+const FAKE = n => '+42099900' + String(n).padStart(4, '0');
+
 const TESTS = [
-  { id: 'prep', name: 'Příprava: tester připraven, síť', dev: 'R1R4', fixed: true, run: async () => {
+  { id: 'prep', name: 'Příprava: tester, síť, výchozí stav', dev: 'R1R4', grp: 'zak', fixed: true, run: async () => {
       await cmd('PING', 3000);
       await cmd('LOG 1');
       await cmd('IN ' + (cfg.dev === 'R4' ? 1 : 0));
+      if (cfg.pwrWired) await cmd('PWR 1');
       step('Čekám na přihlášení modulu testeru do sítě');
       const t0 = Date.now();
       for (;;) {
@@ -399,20 +556,30 @@ const TESTS = [
       }
       info('Tester v síti, CSQ ' + st.csq);
   } },
-  { id: 'psw', name: 'Nastavení hesla PSW (po továrním resetu)', dev: 'R1R4', when: () => cfg.factory, run: async () => {
+  { id: 'psw', name: 'Nastavení hesla PSW (po továrním resetu)', dev: 'R1R4', grp: 'zak', when: () => cfg.factory || 'není zvolen tovární reset', run: async () => {
       const f = await sms('PSW ' + cfg.psw);
       await expectSms(new RegExp('^Heslo nastaveno: ' + cfg.psw), f, 90000, 'potvrzení hesla');
+      await sleep(2000);
   } },
-  { id: 'info', name: 'INFO: odpověď, typ zařízení, verze', dev: 'R1R4', run: async () => {
-      const f = await sms(cfg.psw + ' INFO');
-      const r = await expectSms(/^Info: OUTPUT: (on|off)/, f);
-      const isR4 = /\(R4\./.test(r.text);
-      check(isR4 === (cfg.dev === 'R4'), `Typ zařízení nesouhlasí: odpověď ${isR4 ? 'R4' : 'R1'}, zvoleno ${cfg.dev}`);
-      check(/SN:\d{6}\)/.test(r.text), 'V INFO chybí sériové číslo SN');
-      const v = r.text.match(/\((?:R4|R14G)\.([\d.]+),/);
-      if (v) info('Verze FW zařízení: ' + v[1]);
+  { id: 'dev', name: 'DEV FW: zapnout potvrzování příkazů (TESTCODE)', dev: 'R1R4', grp: 'zak', when: () => cfg.devFw || 'zařízení nemá DEV FW', run: async () => {
+      await testcode('00001');
   } },
-  { id: 'help', name: 'HELP / HELP EN: 2 SMS nápovědy', dev: 'R1R4', run: async () => {
+  { id: 'info', name: 'INFO: typ zařízení, verze, SN, seznam', dev: 'R1R4', grp: 'zak', run: async () => {
+      const i = await getInfo();
+      check(i.r4 === (cfg.dev === 'R4'), `Typ zařízení nesouhlasí: odpověď ${i.r4 ? 'R4' : 'R1'}, zvoleno ${cfg.dev}`);
+      check(/^\d{6}$/.test(i.sn || ''), 'V INFO chybí sériové číslo SN');
+      check([10, 100, 1000].includes(i.cap), 'INFO: neplatná kapacita seznamu ' + i.cap);
+      if (cfg.dev === 'R4') check(i.input === 'close', 'INFO: vstup INPUT má být close (tester IN 1)');
+      cfg.sn = i.sn; cfg.cap = i.cap;
+      info(`Verze FW ${i.ver}, SN ${i.sn}, seznam ${i.tel}/${i.cap}, signál ${i.signal} %`);
+  } },
+  { id: 'imei', name: 'IMEI: 15 číslic, konec = SN', dev: 'R1R4', grp: 'fun', run: async () => {
+      const f = await sms(cfg.psw + ' IMEI');
+      const r = await expectSms(/^\d{15}$/, f, 90000, 'odpověď IMEI');
+      if (cfg.sn) check(r.text.endsWith(cfg.sn), 'IMEI nekončí sériovým číslem SN z INFO');
+      await sleep(2000);
+  } },
+  { id: 'help', name: 'HELP / HELP EN: 2 SMS nápovědy', dev: 'R1R4', grp: 'fun', run: async () => {
       let f = await sms(cfg.psw + ' HELP');
       let a = await expectSms(/^1\/2 Prikazy:/, f, 90000, '1. SMS nápovědy');
       let b = await expectSms(/^2\/2 /, a.i + 1, 60000, '2. SMS nápovědy');
@@ -421,66 +588,173 @@ const TESTS = [
       f = await sms(cfg.psw + ' HELP EN');
       a = await expectSms(/^1\/2 Use:/, f, 90000, '1. SMS nápovědy EN');
       await expectSms(/^2\/2 .*(toggle)/, a.i + 1, 60000, '2. SMS nápovědy EN');
+      await sleep(3000);
   } },
-  { id: 'badpsw', name: 'Špatné heslo: bez odpovědi', dev: 'R1R4', run: async () => {
+  { id: 'badpsw', name: 'Špatné heslo: bez odpovědi', dev: 'R1R4', grp: 'zak', run: async () => {
       const bad = cfg.psw.slice(0, 3) + String((+cfg.psw[3] + 1) % 10);
       const f = await sms(bad + ' INFO');
       step('Čekám 30 s, zda zařízení neodpoví');
       await expectNoSms(f, 30000);
   } },
-  { id: 'setup', name: 'Nastavení: ADD, CONTROL, RING, TIMER, CONFIG, FIND', dev: 'R1R4', run: async () => {
-      await setp('ADD ' + cfg.tst);
-      await setp('CONTROL 3');
-      await setp('RING 1');
-      await setp('CODE 0');
-      await setp('TIMER ' + cfg.timerTxt);
+  { id: 'setup', name: 'Nastavení: ADD, CONTROL 3, RING 1, CODE 0, TIMER + CONFIG, FIND', dev: 'R1R4', grp: 'zak', run: async () => {
+      // výchozí stav převzít z CONFIG, potom nastavit a porovnat vše
       let f = await sms(cfg.psw + ' CONFIG');
-      const r = await expectSms(/^Config: CONTROL: 3\(CALL\+SMS\)/, f);
-      check(r.text.includes('TIMER: ' + cfg.timerTxt), 'CONFIG: TIMER neodpovídá ' + cfg.timerTxt);
-      check(/RING:1\b/.test(r.text), 'CONFIG: RING neodpovídá 1');
-      check(/CODE: off/.test(r.text), 'CONFIG: CODE není off');
-      await sleep(3000);
+      const c = parseConfig((await expectSms(/^Config: CONTROL:/, f, 90000, 'odpověď CONFIG')).text);
+      Object.assign(exp, { control: c.control, timer: c.timer, ring: c.ring, code: c.code, texton: c.texton, textoff: c.textoff, delay: c.delay, numal: c.numal });
+      await sleep(2000);
+      await setp('ADD ' + cfg.tst);
+      await setp('CONTROL 3', { control: 3 });
+      await setp('RING 1', { ring: 1 });
+      await setp('CODE 0', { code: 'off' });
+      await setp('TEXTON on', { texton: 'on' });
+      await setp('TEXTOFF off', { textoff: 'off' });
+      await setp('TIMER ' + cfg.timerTxt, { timer: cfg.timerTxt });
+      if (cfg.dev === 'R4') { await setp('DELAY 0', { delay: 'off' }); await setp('DELAL', { numal: '--' }); }
+      await verifyConfig('CONFIG po nastavení');
       f = await sms(cfg.psw + ' FIND ' + cfg.tst);
       await expectSms(/nalezeno :-\)/, f, 90000, 'odpověď FIND');
+      await sleep(2000);
   } },
-  { id: 'ring', name: 'Prozvonění: sepnutí na dobu TIMER', dev: 'R1R4', run: async () => {
-      await relayOffFirst();
-      const from = await callDut();
-      const on = await expectRel(1, from, 30000, 'Prozvonění');
-      const offMs = await expectRel(0, from, (cfg.timerS + 5) * 1000, 'Konec TIMER');
-      info(`Relé sepnuto ${offMs} ms (očekáváno ${cfg.timerS * 1000} ms)`);
-      check(Math.abs(offMs - cfg.timerS * 1000) <= 700, `Délka sepnutí ${offMs} ms mimo ${cfg.timerS * 1000} ± 700 ms`);
+  { id: 'invalid', name: 'Neplatné hodnoty se nepřijmou (CONFIG beze změny)', dev: 'R1R4', grp: 'fun', run: async () => {
+      for (const c of ['RING 0', 'RING 10', 'CONTROL 0', 'CONTROL 5', 'TIMER 24:00:00', 'TIMER 00:60:00', 'TIMER 5',
+                       'TEXTON ABCDEFGHIJKLMNOPQ', 'TEXTON zap!', 'CODE 1234', 'CODE 123', 'CODE 1234567', 'NEZNAMY'])
+        await setBad(c);
+      if (cfg.dev === 'R4') { await setBad('DELAY 25:00:00'); await setBad('NUMAL 123'); }
+      await verifyConfig('CONFIG po neplatných příkazech');
   } },
-  { id: 'pulse', name: 'Impulz: TIMER 00:00:01 = 800 ms', dev: 'R1R4', run: async () => {
-      await setp('TIMER 00:00:01');
-      await relayOffFirst();
-      const from = await callDut();
-      await expectRel(1, from, 30000, 'Impulz');
-      const ms = await expectRel(0, from, 6000, 'Konec impulzu');
-      info(`Impulz ${ms} ms (očekáváno 800 ms)`);
-      check(Math.abs(ms - 800) <= 200, `Délka impulzu ${ms} ms mimo 800 ± 200 ms`);
-  } },
-  { id: 'text', name: 'SMS texty TEXTON / TEXTOFF (bez hesla)', dev: 'R1R4', run: async () => {
-      await setp('TIMER 0');
-      await setp('TEXTON TESTON');
-      await setp('TEXTOFF TESTOFF');
-      cfg.textOff = 'TESTOFF';
-      await relayOffFirst();
-      let f = await sms('TESTON');
-      await expectRel(1, f, 60000, 'TEXTON');
+  { id: 'list', name: 'ADD/DEL více čísel, LIST (více SMS), FIND', dev: 'R1R4', grp: 'fun', run: async () => {
+      const i = await getInfo();
+      const n = Math.max(1, Math.min(12, (i.cap || 10) - i.tel - 1));
+      const nums = Array.from({ length: n }, (_, k) => FAKE(k + 1));
+      for (let k = 0; k < nums.length; k += 5) await setp('ADD ' + nums.slice(k, k + 5).join(','));
+      const i2 = await getInfo();
+      check(i2.tel === i.tel + n, `INFO TEL ${i2.tel}, očekáváno ${i.tel + n} po ADD ${n} čísel`);
+      step('LIST: sbírám všechny SMS výpisu');
+      const f = await sms(cfg.psw + ' LIST');
+      let all = '', from = f;
+      for (;;) {
+        const r = await waitFor(s => { const m = s.match(/^EV SMS (\S*) (.*)$/); return m && isDut(m[1]) && m[2] !== 'OK' && m[2]; }, 40000, from);
+        if (!r) break;
+        info('LIST: ' + r.m); all += ' ' + r.m; from = r.i + 1;
+        if (/\.\s*$/.test(r.m)) break;          // poslední část končí tečkou
+      }
+      const digits = all.replace(/[^\d,:]/g, '');
+      for (const x of [cfg.tst, ...nums]) check(digits.includes(tail9(x)), 'Číslo ' + x + ' ve výpisu LIST chybí');
       await sleep(3000);
-      f = await sms(cfg.psw + ' INFO');
-      await expectSms(/^Info: OUTPUT: on/, f, 90000, 'INFO (OUTPUT: on)');
-      await sleep(3000);
-      f = await sms('TESTOFF');
-      await expectRel(0, f, 60000, 'TEXTOFF');
+      for (let k = 0; k < nums.length; k += 5) await setp('DEL ' + nums.slice(k, k + 5).join(','));
+      const g = await sms(cfg.psw + ' FIND ' + nums[0]);
+      await expectSms(/nenalezeno/, g, 90000, 'FIND po DEL');
+      await sleep(2000);
+      const i3 = await getInfo();
+      check(i3.tel === i.tel, `INFO TEL ${i3.tel} po DEL, očekáváno ${i.tel}`);
   } },
-  { id: 'code', name: 'CODE: klávesnice DTMF (kód*1#, kód*0#, chybný kód)', dev: 'R1R4', run: async () => {
-      check(/^\d{4,6}$/.test(cfg.code), 'Kód CODE musí mít 4-6 číslic');
-      await setp('TIMER 0');
-      await setp('CODE ' + cfg.code);
-      let f = await sms(cfg.psw + ' CONFIG');
-      await expectSms(/CODE: on/, f, 90000, 'CONFIG (CODE: on)');
+  { id: 'ring', name: 'Prozvonění: sepnutí na dobu TIMER, INFO OUTPUT', dev: 'R1R4', grp: 'zak', run: async () => {
+      await relayOffFirst();
+      const c = await callDut();
+      await expectRel(1, c.from, 30000, 'Prozvonění');
+      const off = await expectRel(0, c.from, (cfg.timerS + 8) * 1000, 'Konec TIMER');
+      info(`Relé sepnuto ${off.ms} ms (očekáváno ${cfg.timerS * 1000} ms)`);
+      check(Math.abs(off.ms - cfg.timerS * 1000) <= 700, `Délka sepnutí ${off.ms} ms mimo ${cfg.timerS * 1000} ± 700 ms`);
+      const i = await getInfo();
+      check(i.output === 'off', 'INFO po konci TIMER: OUTPUT má být off');
+  } },
+  { id: 'ringcnt', name: 'RING 3: sepnutí až po 3 zazvoněních', dev: 'R1R4', grp: 'fun', run: async () => {
+      const delay = async () => {
+        await relayOffFirst();
+        const c = await callDut(60);
+        const on = await expectRel(1, c.from, 45000, 'Prozvonění');
+        await expectRel(0, on.i, (cfg.timerS + 8) * 1000, 'Konec TIMER');
+        return on.t - c.t0;
+      };
+      const d1 = await delay();
+      await setp('RING 3', { ring: 3 });
+      await verifyConfig();
+      const d3 = await delay();
+      info(`Od vytočení do sepnutí: RING 1 ${(d1 / 1000).toFixed(1)} s, RING 3 ${(d3 / 1000).toFixed(1)} s`);
+      check(d3 - d1 >= 6000, 'RING 3 sepnul příliš brzy (rozdíl proti RING 1 < 6 s)');
+      await setp('RING 1', { ring: 1 });
+  } },
+  { id: 'pulse', name: 'Impulz: TIMER 00:00:01 = 800 ms', dev: 'R1R4', grp: 'zak', run: async () => {
+      await setp('TIMER 00:00:01', { timer: '00:00:01' });
+      await verifyConfig();
+      await relayOffFirst();
+      const c = await callDut();
+      await expectRel(1, c.from, 30000, 'Impulz');
+      const off = await expectRel(0, c.from, 35000, 'Konec impulzu');
+      info(`Impulz ${off.ms} ms (očekáváno 800 ms)`);
+      check(Math.abs(off.ms - 800) <= 200, `Délka impulzu ${off.ms} ms mimo 800 ± 200 ms`);
+      await setp('TIMER ' + cfg.timerTxt, { timer: cfg.timerTxt });
+  } },
+  { id: 'toggle', name: 'TIMER 0: střídavě zap / vyp prozvoněním, INFO', dev: 'R1R4', grp: 'fun', run: async () => {
+      await setp('TIMER 0', { timer: 'off' });
+      await verifyConfig();
+      await relayOffFirst();
+      let c = await callDut();
+      await expectRel(1, c.from, 30000, '1. prozvonění');
+      await expectNoRel(lines.length, 8000, 'Střídavý režim');
+      let i = await getInfo();
+      check(i.output === 'on', 'INFO: OUTPUT má být on');
+      c = await callDut();
+      await expectRel(0, c.from, 30000, '2. prozvonění');
+      i = await getInfo();
+      check(i.output === 'off', 'INFO: OUTPUT má být off');
+      await setp('TIMER ' + cfg.timerTxt, { timer: cfg.timerTxt });
+  } },
+  { id: 'text', name: 'SMS texty TEXTON / TEXTOFF (vlastní text, velikost písmen, TIMER)', dev: 'R1R4', grp: 'zak', run: async () => {
+      await setp('TEXTON Brana Zap', { texton: 'Brana Zap' });
+      await setp('TEXTOFF Brana Vyp', { textoff: 'Brana Vyp' });
+      await setp('TIMER 0', { timer: 'off' });
+      await verifyConfig();
+      await relayOffFirst();
+      let f = await sms('brana zap');
+      await expectRel(1, f, 60000, 'TEXTON (malá písmena)');
+      await sleep(3000);
+      let i = await getInfo();
+      check(i.output === 'on', 'INFO: OUTPUT má být on');
+      f = await sms('BRANA VYP');
+      await expectRel(0, f, 60000, 'TEXTOFF (velká písmena)');
+      await sleep(3000);
+      f = await sms('Brana');
+      await expectNoRel(f, 20000, 'Neúplný text');
+      // TEXTON s časovačem: sepnout na TIMER
+      await setp('TIMER ' + cfg.timerTxt, { timer: cfg.timerTxt });
+      f = await sms('Brana Zap');
+      await expectRel(1, f, 60000, 'TEXTON s TIMER');
+      const off = await expectRel(0, f, 60000 + cfg.timerS * 1000, 'Konec TIMER po TEXTON');
+      check(Math.abs(off.ms - cfg.timerS * 1000) <= 700, `Sepnutí po TEXTON ${off.ms} ms mimo ${cfg.timerS * 1000} ± 700 ms`);
+      await sleep(3000);
+  } },
+  { id: 'control', name: 'CONTROL 1–4: volání / SMS, číslo v seznamu i mimo', dev: 'R1R4', grp: 'fun', run: async () => {
+      const both = async (callOk, smsOk, what) => {
+        await relayOffFirst();
+        const c = await callDut();
+        if (callOk) { await expectRel(1, c.from, 30000, what + ' volání'); await expectRel(0, c.from, 30000 + cfg.timerS * 1000, what + ' konec TIMER'); }
+        else await expectNoRel(c.from, 8000, what + ' volání');
+        await sleep(3000);
+        const f = await sms(exp.texton);
+        if (smsOk) { await expectRel(1, f, 60000, what + ' SMS'); await expectRel(0, f, 60000 + cfg.timerS * 1000, what + ' konec TIMER'); }
+        else await expectNoRel(f, 25000, what + ' SMS');
+        await sleep(3000);
+      };
+      await setp('CONTROL 1', { control: 1 }); await verifyConfig();
+      await both(true, false, 'CONTROL 1:');
+      await setp('CONTROL 2', { control: 2 }); await verifyConfig();
+      await both(false, true, 'CONTROL 2:');
+      await setp('CONTROL 3', { control: 3 });
+      await both(true, true, 'CONTROL 3:');
+      step('Číslo testeru mimo seznam');
+      await setp('DEL ' + cfg.tst);
+      await both(false, false, 'CONTROL 3 mimo seznam:');
+      await setp('CONTROL 4', { control: 4 }); await verifyConfig();
+      await both(true, true, 'CONTROL 4 mimo seznam:');
+      await setp('CONTROL 3', { control: 3 });
+      await setp('ADD ' + cfg.tst);
+      await verifyConfig();
+  } },
+  { id: 'code', name: 'CODE: kód#, kód*1#, kód*0#, chybný kód', dev: 'R1R4', grp: 'fun', when: () => /^\d{4,6}$/.test(cfg.code) || 'není zadán kód CODE', run: async () => {
+      await setp('TIMER 0', { timer: 'off' });
+      await setp('CODE ' + cfg.code, { code: 'on' });
+      await verifyConfig();
       await relayOffFirst();
       const dial = async (keys, what) => {
         step(what);
@@ -492,59 +766,168 @@ const TESTS = [
         await cmd('DTMF ' + keys, 20000);
         return from;
       };
-      // kód*1# = sepnout
-      let from = await dial(cfg.code + '*1#', 'Volám, zadávám kód*1#');
+      const end = async from => { if (!(await waitLine('EV CALL END', from, 12000))) { info('Zařízení nepoložilo, pokládám.'); await cmd('HANGUP', 8000, false); } await sleep(3000); };
+      let from = await dial(cfg.code + '*1#', 'kód*1# = sepnout');
       await expectRel(1, from, 10000, 'kód*1#');
       if (await waitLine('EV DTMF', from, 100)) info('Tester slyšel tóny zařízení (EV DTMF).');
-      if (!(await waitLine('EV CALL END', from, 12000))) { info('Zařízení nepoložilo, pokládám.'); await cmd('HANGUP', 8000, false); }
-      await sleep(3000);
-      // kód*0# = rozepnout
-      from = await dial(cfg.code + '*0#', 'Volám, zadávám kód*0#');
+      await end(from);
+      from = await dial(cfg.code + '*0#', 'kód*0# = rozepnout');
       await expectRel(0, from, 10000, 'kód*0#');
-      if (!(await waitLine('EV CALL END', from, 12000))) await cmd('HANGUP', 8000, false);
-      await sleep(3000);
-      // chybný kód: relé beze změny
+      await end(from);
+      from = await dial(cfg.code + '#', 'kód# = přepnout (jako prozvonění)');
+      await expectRel(1, from, 10000, 'kód#');
+      await end(from);
+      from = await dial(cfg.code + '#', 'kód# znovu = rozepnout');
+      await expectRel(0, from, 10000, 'kód# znovu');
+      await end(from);
       const bad = cfg.code.slice(0, -1) + String((+cfg.code.slice(-1) + 1) % 10);
-      from = await dial(bad + '*1#', 'Volám, zadávám chybný kód');
+      from = await dial(bad + '*1#', 'chybný kód: beze změny');
       await expectNoRel(from, 6000, 'Chybný kód');
       await cmd('HANGUP', 8000, false);
       await sleep(3000);
-      await setp('CODE 0');
+      await setp('CODE 0', { code: 'off' });
+      await setp('TIMER ' + cfg.timerTxt, { timer: cfg.timerTxt });
+      await verifyConfig();
   } },
-  { id: 'input', name: 'R4: vstup IN v INFO (open / close)', dev: 'R4', run: async () => {
-      await setp('DELAY 0');
+  { id: 'pswchg', name: 'Změna hesla PSW: nové platí, staré ne, zpět', dev: 'R1R4', grp: 'fun', run: async () => {
+      const old = cfg.psw;
+      let np = old;
+      for (let k = 1; k < 10 && (np === old || /^(\d)\1+$/.test(np) || '0123456789'.includes(np) || '9876543210'.includes(np)); k++)
+        np = String((+old + 1111 * k) % 10000).padStart(4, '0');
+      let f = await sms(old + ' PSW ' + np);
+      await expectSms(new RegExp('^Heslo nastaveno: ' + np), f, 90000, 'potvrzení nového hesla');
+      await sleep(2000);
+      try {
+        f = await sms(old + ' INFO');
+        await expectNoSms(f, 25000);
+        f = await sms(np + ' INFO');
+        await expectSms(/^Info: OUTPUT:/, f, 90000, 'INFO s novým heslem');
+        await sleep(2000);
+      } finally {
+        f = await sms(np + ' PSW ' + old);
+        await expectSms(new RegExp('^Heslo nastaveno: ' + old), f, 90000, 'návrat původního hesla');
+        await sleep(2000);
+      }
+  } },
+  { id: 'input', name: 'R4: vstup IN v INFO (open / close)', dev: 'R4', grp: 'zak', run: async () => {
       await cmd('IN 0');
       await sleep(1500);
-      let f = await sms(cfg.psw + ' INFO');
-      await expectSms(/INPUT: open/, f, 90000, 'INFO (INPUT: open)');
+      let i = await getInfo();
+      check(i.input === 'open', 'INFO: INPUT má být open');
       await cmd('IN 1');
       await sleep(1500);
-      await sleep(2000);
-      f = await sms(cfg.psw + ' INFO');
-      await expectSms(/INPUT: close/, f, 90000, 'INFO (INPUT: close)');
+      i = await getInfo();
+      check(i.input === 'close', 'INFO: INPUT má být close');
   } },
-  { id: 'alarm', name: 'R4: alarm – rozpojení IN, volání na NUMAL', dev: 'R4', run: async () => {
-      await setp('NUMAL ' + cfg.tst);
-      await setp('DELAY 00:00:05');
+  { id: 'alarm', name: 'R4: alarm – NUMAL, DELAY, rozpojení IN, volání', dev: 'R4', grp: 'zak', run: async () => {
+      await setp('NUMAL ' + cfg.tst, { numal: cfg.tst });
+      await setp('DELAY 00:00:10', { delay: '00:00:10' });
+      await verifyConfig();
       await cmd('IN 1');
       await sleep(3000);
-      step('Rozpojuji vstup IN, čekám na volání (DELAY 5 s)');
-      const from = lines.length;
+      step('Rozpojuji vstup IN, čekám na volání (DELAY 10 s)');
+      const from = lines.length, t0 = Date.now();
       await cmd('IN 0');
-      const ring = await waitFor(s => { const m = s.match(/^EV RING (\S*)/); return m && isDut(m[1]); }, 50000, from);
-      check(ring, 'Zařízení po rozpojení IN nevolalo na NUMAL do 50 s');
+      const ring = await waitFor(s => { const m = s.match(/^EV RING (\S*)/); return m && isDut(m[1]); }, 60000, from);
+      check(ring, 'Zařízení po rozpojení IN nevolalo na NUMAL do 60 s');
+      info(`Volání ${((ring.t - t0) / 1000).toFixed(1)} s po rozpojení (DELAY 10 s)`);
+      check(ring.t - t0 >= 9000, 'Alarm volal dřív než po DELAY');
       await sleep(2000);
       step('Odmítám hovor (alarm doručen)');
       await cmd('HANGUP', 8000, false);
       await sleep(3000);
       await cmd('IN 1');
-      await setp('DELAY 0');
-      await setp('DELAL');
+      step('Čekám 70 s: odmítnuté alarmové volání se nemá opakovat');
+      const again = await waitFor(s => { const m = s.match(/^EV RING (\S*)/); return m && isDut(m[1]); }, 70000, lines.length);
+      if (again) { await cmd('HANGUP', 8000, false); await sleep(3000); }
+      check(!again, 'Zařízení volalo znovu, i když bylo alarmové volání odmítnuto');
   } },
-  { id: 'list', name: 'LIST: číslo testeru v seznamu', dev: 'R1R4', run: async () => {
-      const f = await sms(cfg.psw + ' LIST');
-      const r = await expectSms(/\d+:/, f, 90000, 'výpis LIST');
-      check(r.text.replace(/\D/g, '').includes(tail9(cfg.tst)), 'Číslo testeru ve výpisu LIST chybí');
+  { id: 'alarmcancel', name: 'R4: alarm zrušen návratem IN před koncem DELAY', dev: 'R4', grp: 'fun', run: async () => {
+      if (exp.numal === '--' || exp.delay === 'off') { await setp('NUMAL ' + cfg.tst, { numal: cfg.tst }); await setp('DELAY 00:00:10', { delay: '00:00:10' }); }
+      await cmd('IN 1');
+      await sleep(3000);
+      const from = lines.length;
+      await cmd('IN 0');
+      await sleep(3000);
+      await cmd('IN 1');
+      step('IN vrácen po 3 s, čekám 30 s, že zařízení nevolá');
+      const ring = await waitFor(s => { const m = s.match(/^EV RING (\S*)/); return m && isDut(m[1]); }, 30000, from);
+      if (ring) { await cmd('HANGUP', 8000, false); }
+      check(!ring, 'Zařízení volalo, i když se vstup vrátil před koncem DELAY');
+  } },
+  { id: 'diag', name: 'DIAG: kód, kontrolní číslo, sepnutí relé, DIAG ERASE', dev: 'R1R4', grp: 'fun', run: async () => {
+      const d = await getDiag();
+      info(`DIAG ${d.code}: signál ${d.signal} %, běh ${d.days} d, sepnutí relé ${d.relay}, odmítnutá volání ${d.reject}, zámky hesla ${d.LPSW.join('/')}, CODE ${d.LCODE.join('/')}`);
+      check(d.signal > 0, 'DIAG: síla signálu 0');
+      const e = await eraseDiag();
+      check(['SIM', 'SIG', 'COM', 'POR', 'BOR', 'FW', 'MDM', 'LPSW', 'LCODE'].every(k => !e[k][0] && !e[k][1]) && !e.relay && !e.reject,
+            'DIAG ERASE: počítadla nejsou nulová (' + e.code + ')');
+      await relayOffFirst();
+      const c = await callDut();
+      await expectRel(1, c.from, 30000, 'Prozvonění');
+      if (exp.timer !== 'off') await expectRel(0, c.from, 30000 + cfg.timerS * 1000, 'Konec TIMER');
+      const d2 = await getDiag();
+      check(d2.relay >= 1, 'DIAG: sepnutí relé se nezapočítalo (' + d2.code + ')');
+  } },
+  { id: 'timer60', name: 'Časovač 1 min: TIMER 00:01:00', dev: 'R1R4', grp: 'fun', run: async () => {
+      await setp('TIMER 00:01:00', { timer: '00:01:00' });
+      await verifyConfig();
+      await relayOffFirst();
+      const c = await callDut();
+      await expectRel(1, c.from, 30000, 'Prozvonění');
+      const off = await expectRel(0, c.from, 95000, 'Konec TIMER 1 min');
+      info(`Relé sepnuto ${(off.ms / 1000).toFixed(2)} s (očekáváno 60 s)`);
+      check(Math.abs(off.ms - 60000) <= 1500, `Délka ${off.ms} ms mimo 60 s ± 1,5 s`);
+      await setp('TIMER ' + cfg.timerTxt, { timer: cfg.timerTxt });
+  } },
+  { id: 'code60', name: 'CODE kód*1*0001#: sepnutí na 1 min', dev: 'R1R4', grp: 'fun', when: () => /^\d{4,6}$/.test(cfg.code) || 'není zadán kód CODE', run: async () => {
+      await setp('CODE ' + cfg.code, { code: 'on' });
+      await relayOffFirst();
+      const from = lines.length;
+      await cmd('CALL ' + cfg.dut, 15000);
+      check(await waitLine('EV CALL ACTIVE', from, 30000), 'Zařízení hovor nepřijalo');
+      await sleep(2500);
+      await cmd('DTMF ' + cfg.code + '*1*0001#', 25000);
+      const on = await expectRel(1, from, 12000, 'kód*1*0001#');
+      if (!(await waitLine('EV CALL END', from, 12000))) await cmd('HANGUP', 8000, false);
+      const off = await expectRel(0, on.i, 95000, 'Konec 1 min');
+      info(`Relé sepnuto ${(off.ms / 1000).toFixed(2)} s (očekáváno 60 s)`);
+      check(Math.abs(off.ms - 60000) <= 1500, `Délka ${off.ms} ms mimo 60 s ± 1,5 s`);
+      await setp('CODE 0', { code: 'off' });
+  } },
+  // ---------------- systémové testy ----------------
+  { id: 'pwr', name: 'Výpadek napájení: start, nastavení zachováno, DIAG napájení', dev: 'R1R4', grp: 'sys', when: () => cfg.pwrWired || 'napájení není připojeno (PWR)', run: async () => {
+      await eraseDiag();
+      for (let k = 1; k <= cfg.pwrCycles; k++) {
+        step(`Výpadek napájení ${k}/${cfg.pwrCycles}: vypínám na 5 s`);
+        await cmd('PWR 0');
+        await sleep(5000);
+        await cmd('PWR 1');
+        await refreshStatus();
+        check(st.rel === 0, 'Relé zařízení je po vypnutí napájení sepnuté');
+        await waitDutBack(240);
+        if (cfg.devFw) await testcode('00001');
+      }
+      await verifyConfig('CONFIG po výpadku napájení');
+      const d = await getDiag();
+      check(d.POR[1] >= Math.min(9, cfg.pwrCycles), `DIAG: výpadky napájení ${d.POR[1]} za 24 h, očekáváno ${cfg.pwrCycles} (${d.code})`);
+      check(!d.FW[1] && !d.BOR[1], 'DIAG: neočekávaný reset FW / BOR (' + d.code + ')');
+      await quickRing('Po výpadku napájení');
+  } },
+  { id: 'wdt', name: 'Watchdog: zaseknutí smyčky → reset, DIAG FW', dev: 'R1R4', grp: 'sys', when: () => cfg.devFw || 'vyžaduje DEV FW', run: async () => {
+      await sysSim('10001', 40, { FW: 1 }, 'TESTCODE 1: zaseknutí hlavní smyčky');
+  } },
+  { id: 'wdt2', name: 'Watchdog: zaseknutí se zakázaným přerušením', dev: 'R1R4', grp: 'sys', when: () => cfg.devFw || 'vyžaduje DEV FW', run: async () => {
+      await sysSim('20001', 40, { FW: 1 }, 'TESTCODE 2: zaseknutí bez přerušení');
+  } },
+  { id: 'sig', name: 'Ztráta signálu (simulace): obnova, DIAG signál', dev: 'R1R4', grp: 'sys', when: () => cfg.devFw || 'vyžaduje DEV FW', run: async () => {
+      await sysSim('0' + cfg.simMin + '001', cfg.simMin * 60 + 60, { SIG: 1 }, `TESTCODE: ztráta registrace na ${cfg.simMin} min`);
+  } },
+  { id: 'sim', name: 'Chyba SIM (simulace): obnova, DIAG SIM', dev: 'R1R4', grp: 'sys', when: () => cfg.devFw || 'vyžaduje DEV FW', run: async () => {
+      await sysSim('00' + cfg.simMin + '01', cfg.simMin * 60 + 60, { SIM: 1 }, `TESTCODE: chyba SIM na ${cfg.simMin} min`);
+  } },
+  { id: 'mdm', name: 'Modul neodpovídá (simulace): reset modulu, DIAG modul', dev: 'R1R4', grp: 'sys', when: () => cfg.devFw || 'vyžaduje DEV FW', run: async () => {
+      await sysSim('000' + cfg.simMin + '1', cfg.simMin * 60 + 60, { COM: 1 }, `TESTCODE: modul neodpovídá ${cfg.simMin} min`);
   } },
 ];
 
@@ -552,16 +935,24 @@ const TESTS = [
 async function cleanup() {
   step('Úklid: výchozí nastavení');
   try {
+    if (cfg.pwrWired) await cmd('PWR 1', 5000, false);
+    await cmd('IN ' + (cfg.dev === 'R4' ? 1 : 0), 5000, false);
     await setp('CODE 0');
+    await setp('CONTROL 3');
+    await setp('RING 1');
     await setp('TIMER 00:00:01');
     await setp('TEXTON on');
     await setp('TEXTOFF off');
     if (cfg.dev === 'R4') { await setp('DELAY 0'); await setp('DELAL'); }
-    await cmd('IN ' + (cfg.dev === 'R4' ? 1 : 0), 5000, false);
     if (cfg.cleanupDel) {
       await setp('DEL ' + cfg.tst);
       const f = await sms(cfg.psw + ' FIND ' + cfg.tst);
       await expectSms(/nenalezeno/, f, 90000, 'odpověď FIND po DEL');
+    }
+    if (cfg.ack) {
+      const f = await sms(cfg.psw + ' TESTCODE 0');
+      await expectSms(/^Testcode: 00000/, f, 90000, 'vypnutí TESTCODE');
+      cfg.ack = false;
     }
     return null;
   } catch (e) { return e.message; }
@@ -570,31 +961,41 @@ async function cleanup() {
 // ============================================================================
 // SEZNAM TESTŮ V PANELU A SPUŠTĚNÍ
 // ============================================================================
+const GRP_NAMES = { zak: 'Výrobní (základní)', fun: 'Funkční rozšířené', sys: 'Systémové (poruchy)' };
 function renderTests() {
   const dev = $('dev').value;
-  const sel = JSON.parse(localStorage.getItem('iqgsmTestSel') || '{}');
+  const sel = JSON.parse(localStorage.getItem('iqgsmTestSel2') || '{}');
   $('tests').innerHTML = '';
-  for (const t of TESTS) {
-    if (!t.dev.includes(dev)) continue;
-    const d = document.createElement('div');
-    d.className = 'test';
-    d.innerHTML = `<input type="checkbox" id="t_${t.id}" ${t.fixed ? 'checked disabled' : (sel[t.id] === false ? '' : 'checked')}>
-      <label class="name" for="t_${t.id}" style="margin:0;color:inherit">${t.name}</label>
-      <span class="badge" id="b_${t.id}">–</span>`;
-    $('tests').appendChild(d);
-    d.querySelector('input').addEventListener('change', saveSettings);
+  for (const g of Object.keys(GRP_NAMES)) {
+    const h = document.createElement('div');
+    h.className = 'grp'; h.textContent = GRP_NAMES[g];
+    $('tests').appendChild(h);
+    for (const t of TESTS) {
+      if (!t.dev.includes(dev) || t.grp !== g) continue;
+      const on = t.fixed || (t.id in sel ? sel[t.id] : g !== 'sys');
+      const d = document.createElement('div');
+      d.className = 'test';
+      d.innerHTML = `<input type="checkbox" id="t_${t.id}" ${t.fixed ? 'checked disabled' : (on ? 'checked' : '')}>
+        <label class="name" for="t_${t.id}">${t.name}</label>
+        <span class="badge" id="b_${t.id}">–</span>`;
+      $('tests').appendChild(d);
+      d.querySelector('input').addEventListener('change', saveSettings);
+    }
   }
 }
-function badge(id, cls, txt) { const b = $('b_' + id); if (b) { b.className = 'badge ' + cls; b.textContent = txt; } }
+function badge(id, cls, txt) { const b = $('b_' + id); if (b) { b.className = 'badge ' + cls; b.textContent = txt; b.title = txt; } }
 
 function readCfg() {
-  const timerS = Math.max(2, Math.min(60, parseInt($('timerS').value, 10) || 5));
+  const timerS = Math.max(2, Math.min(59, parseInt($('timerS').value, 10) || 5));
   Object.assign(cfg, {
     dev: $('dev').value, psw: $('psw').value.trim(), dut: $('dutNum').value.replace(/\s/g, ''),
     tst: $('tstNum').value.replace(/\s/g, ''), code: $('code').value.trim(), factory: $('factory').checked,
-    cleanupDel: $('cleanupDel').checked, timerS,
-    timerTxt: '00:00:' + String(timerS).padStart(2, '0'), textOff: 'off'
+    cleanupDel: $('cleanupDel').checked, timerS, timerTxt: hms(timerS),
+    devFw: $('devFw').checked, pwrWired: $('pwrWired').checked,
+    simMin: Math.max(1, Math.min(9, parseInt($('simMin').value, 10) || 2)),
+    pwrCycles: Math.max(1, Math.min(50, parseInt($('pwrCycles').value, 10) || 1)), ack: false
   });
+  for (const k of Object.keys(exp)) delete exp[k];
   const err = [];
   if (!/^\d{4}$/.test(cfg.psw)) err.push('Heslo musí mít 4 číslice.');
   if (tail9(cfg.dut).length < 9) err.push('Zadejte tel. číslo zkoušeného zařízení.');
@@ -623,15 +1024,19 @@ async function runAll() {
   let prepOk = false;
   for (const t of list) {
     const box = $('t_' + t.id);
-    if ((box && !box.checked) || (t.when && !t.when())) { badge(t.id, 'skip', 'přeskočeno'); continue; }
+    if (box && !box.checked) { badge(t.id, 'skip', 'nevybráno'); continue; }
+    const w = t.when ? t.when() : true;
+    if (w !== true) { badge(t.id, 'skip', 'přeskočeno: ' + w); continue; }
     if (stopReq) { badge(t.id, 'skip', 'nespuštěno'); continue; }
     badge(t.id, 'run', 'běží');
     setResult('run', 'Test běží: ' + t.name);
     log('step', '=== ' + t.name + ' ===');
+    const ts = Date.now();
     try {
       await t.run();
-      badge(t.id, 'ok', 'OK');
-      log('ok', 'OK: ' + t.name);
+      const s = Math.round((Date.now() - ts) / 1000);
+      badge(t.id, 'ok', `OK ${s} s`);
+      log('ok', `OK: ${t.name} (${s} s)`);
       if (t.id === 'prep') prepOk = true;
     } catch (e) {
       const stopped = e instanceof TestStop;
@@ -639,18 +1044,21 @@ async function runAll() {
       if (!stopped) { fails.push(t.name + ': ' + e.message); log('err', 'CHYBA: ' + t.name + ': ' + e.message); }
       if (!stopped && !(e instanceof TestFail)) console.error(e);
       if (st.call !== 'IDLE') { try { await cmd('HANGUP', 8000, false); } catch (x) {} }
-      if (t.id === 'prep') break;
+      if (t.id === 'prep' || stopped) break;
     }
   }
-  if (prepOk && !stopReq) {
+  if (prepOk) {
+    const wasStop = stopReq;
+    stopReq = false;                // úklid proběhne i po zastavení
     const c = await cleanup();
     if (c) fails.push('Úklid: ' + c);
+    stopReq = wasStop;
   }
   const min = ((Date.now() - t0) / 60000).toFixed(1);
   if (stopReq) setResult('err', 'Test zastaven', fails.join('\n'));
   else if (fails.length) setResult('err', `NEÚSPĚCH – ${fails.length} chyb (${min} min)`, fails.join('\n'));
   else setResult('ok', `TEST ÚSPĚŠNÝ (${min} min)`, 'Ručně zkontrolujte: LED signalizaci, tóny při hovoru s kódem.');
-  log(fails.length || stopReq ? 'err' : 'ok', '===== KONEC TESTU: ' + (fails.length ? fails.length + ' chyb' : stopReq ? 'zastaveno' : 'úspěch') + ' =====');
+  log(fails.length || stopReq ? 'err' : 'ok', '===== KONEC TESTU: ' + (fails.length ? fails.length + ' chyb' : stopReq ? 'zastaveno' : 'úspěch') + ` (${min} min) =====`);
   running = false; stopReq = false; setConn();
   $('btnStop').disabled = true;
 }
@@ -658,14 +1066,14 @@ async function runAll() {
 // ============================================================================
 // NASTAVENÍ (jen localStorage tohoto prohlížeče) A OVLÁDACÍ PRVKY
 // ============================================================================
-const FIELDS = ['dev', 'psw', 'dutNum', 'tstNum', 'code', 'timerS', 'factory', 'cleanupDel', 'showModem'];
+const FIELDS = ['dev', 'psw', 'dutNum', 'tstNum', 'code', 'timerS', 'factory', 'cleanupDel', 'showModem', 'devFw', 'pwrWired', 'simMin', 'pwrCycles'];
 function saveSettings() {
   const o = {};
   for (const f of FIELDS) o[f] = $(f).type === 'checkbox' ? $(f).checked : $(f).value;
   localStorage.setItem('iqgsmTester', JSON.stringify(o));
   const sel = {};
-  for (const t of TESTS) { const b = $('t_' + t.id); if (b) sel[t.id] = b.checked; }
-  localStorage.setItem('iqgsmTestSel', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('iqgsmTestSel') || '{}'), sel)));
+  for (const t of TESTS) { const b = $('t_' + t.id); if (b && !t.fixed) sel[t.id] = b.checked; }
+  localStorage.setItem('iqgsmTestSel2', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('iqgsmTestSel2') || '{}'), sel)));
 }
 function loadSettings() {
   const o = JSON.parse(localStorage.getItem('iqgsmTester') || '{}');
@@ -675,8 +1083,15 @@ function loadSettings() {
 $('btnConnect').onclick = connect;
 $('btnStart').onclick = runAll;
 $('btnStop').onclick = () => { stopReq = true; log('err', 'Zastavuji test…'); };
-$('btnAll').onclick = () => { document.querySelectorAll('#tests input:not(:disabled)').forEach(b => b.checked = true); saveSettings(); };
-$('btnNone').onclick = () => { document.querySelectorAll('#tests input:not(:disabled)').forEach(b => b.checked = false); saveSettings(); };
+document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+  const p = b.dataset.preset;
+  for (const t of TESTS) {
+    const box = $('t_' + t.id);
+    if (!box || t.fixed) continue;
+    box.checked = p === 'all' || (p === 'zak' && t.grp === 'zak') || (p === 'fun' && t.grp !== 'sys') || (p === 'sys' && (t.grp === 'sys' || t.id === 'setup' || t.id === 'dev'));
+  }
+  saveSettings();
+});
 $('dev').onchange = () => { saveSettings(); renderTests(); };
 for (const f of FIELDS) $(f).addEventListener('change', saveSettings);
 $('showModem').onchange = () => {

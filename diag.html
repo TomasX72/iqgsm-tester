@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iQGSM – rozbor kódu DIAG</title>
+<style>
+  :root { --bg: #f4f5f7; --panel: #fff; --line: #d9dce1; --text: #1d2229; --muted: #667085;
+          --ok: #1a7f37; --ok-bg: #e7f6ec; --err: #c62828; --err-bg: #fdecea; --warn: #9a6700; --warn-bg: #fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 12px 18px; background: #23313f; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  #code { width: 100%; font: 22px Consolas, "Cascadia Mono", monospace; padding: 8px 10px; border: 1px solid var(--line);
+          border-radius: 6px; letter-spacing: .05em; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  #state { padding: 10px 14px; border-radius: 6px; font-weight: 600; display: none; }
+  #state.ok { display: block; background: var(--ok-bg); color: var(--ok); }
+  #state.err { display: block; background: var(--err-bg); color: var(--err); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.n { text-align: center; font-family: Consolas, monospace; font-size: 15px; white-space: nowrap; }
+  tr.bad td { background: var(--err-bg); }
+  tr.warn td { background: var(--warn-bg); }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header><h1>iQGSM R1/R4 4G – rozbor kódu DIAG</h1></header>
+<main>
+  <div class="panel">
+    <h2>Kód od zákazníka</h2>
+    <input id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="00-31-00-10-00-00-00-74-05-12-03-10-00-27">
+    <div class="hint">Zákazník pošle SMS „heslo DIAG“ a nadiktuje odpověď. Pomlčky a mezery nejsou nutné (28 číslic).
+      „heslo DIAG ERASE“ záznam smaže.</div>
+  </div>
+  <div id="state"></div>
+  <div class="panel" id="resPanel" style="display:none">
+    <h2>Doporučení</h2>
+    <ul id="advice"></ul>
+  </div>
+  <div class="panel" id="tabPanel" style="display:none">
+    <h2>Podrobnosti</h2>
+    <table>
+      <thead><tr><th>#</th><th>Položka</th><th>7 dní</th><th>24 h</th></tr></thead>
+      <tbody id="tab"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const EVENTS = [
+  ['SIM', 'Chyba nebo vytažení SIM'],
+  ['SIG', 'Ztráta signálu (odhlášení ze sítě)'],
+  ['COM', 'Modul LTE neodpovídal (reset modulu)'],
+  ['POR', 'Výpadek napájení (zapnutí)'],
+  ['BOR', 'Pokles napájecího napětí'],
+  ['FW',  'Reset firmwaru (watchdog, chyba FW)'],
+  ['MDM', 'Samovolný restart modulu LTE'],
+];
+
+// Rozbor: vrací null při chybném zadání
+function decode(text) {
+  const d = text.replace(/\D/g, '').split('').map(Number);
+  if (d.length !== 28) return { err: `Kód musí mít 28 číslic (zadáno ${d.length}).` };
+  let cs = 0;
+  for (let i = 0; i < 26; i++) cs = (cs + (i + 1) * d[i]) % 100;
+  if (cs !== d[26] * 10 + d[27]) return { err: 'Kontrolní číslo nesouhlasí – kód byl zadán nebo nadiktován chybně.' };
+  const r = { ev: {} };
+  EVENTS.forEach(([k], i) => r.ev[k] = { wk: d[i * 2], dy: d[i * 2 + 1] });
+  const two = i => d[i * 2] * 10 + d[i * 2 + 1];
+  Object.assign(r, { signal: two(7), days: two(8), relay: two(9), reject: two(10),
+                    lpsw: { wk: d[22], dy: d[23] }, lcode: { wk: d[24], dy: d[25] } });
+  return r;
+}
+
+function advise(r) {
+  const a = [], e = r.ev;
+  const many = k => e[k].wk >= 2 || e[k].dy >= 1;
+  if (r.signal === 0) a.push(['bad', 'Zařízení právě nemá signál.']);
+  else if (r.signal < 30) a.push(['bad', `Slabý signál (${r.signal} %): přemístit zařízení nebo anténu, případně venkovní anténa.`]);
+  else if (r.signal < 50) a.push(['warn', `Signál ${r.signal} % je na hraně, při zhoršení počasí může vypadávat.`]);
+  if (many('SIG')) a.push(['bad', 'Opakovaná ztráta signálu: umístění, anténa, kabel antény, pokrytí operátora.']);
+  if (e.SIM.wk) a.push(['bad', 'Chyba SIM: zkontrolovat kartu a kontakty, kredit / platnost, vypnutý PIN.']);
+  if (e.POR.wk >= 2 || e.POR.dy >= 2) a.push(['bad', 'Opakované výpadky napájení: zdroj, svorky, kabeláž, jistič.']);
+  else if (e.POR.wk === 1) a.push(['warn', 'Jeden výpadek napájení za týden (vypnutí / výpadek sítě).']);
+  if (e.BOR.wk) a.push(['bad', 'Pokles napětí: slabý nebo přetížený zdroj, dlouhé / tenké vodiče, špatný kontakt.']);
+  if (e.FW.wk) a.push(['bad', 'Reset firmwaru: nahlásit výrobci (verze FW z INFO, kód DIAG, okolnosti).']);
+  if (e.COM.wk || e.MDM.wk >= 2) a.push(['warn', 'Modul LTE se restartoval: obvykle napájení nebo rušení; při opakování servis.']);
+  if (r.lpsw.wk) a.push([r.lpsw.dy ? 'bad' : 'warn', `Zámek hesla SMS po chybných heslech (${r.lpsw.wk}× za 7 dní, ${r.lpsw.dy}× za 24 h): zákazník zadává špatné heslo, nebo se někdo pokouší heslo uhodnout. Zámek trvá 1 h (další déle, max. 24 h), zruší ho vypnutí a zapnutí napájení.`]);
+  if (r.lcode.wk) a.push([r.lcode.dy ? 'bad' : 'warn', `Zámek kódu CODE po chybných kódech (${r.lcode.wk}× za 7 dní, ${r.lcode.dy}× za 24 h): špatně zadávaný kód z klávesnice, nebo pokus o uhodnutí.`]);
+  if (r.reject && !r.relay) a.push(['warn', `Za 24 h ${r.reject} odmítnutých volání a žádné sepnutí: číslo volajícího není v seznamu, skryté číslo, nebo CONTROL nepovoluje volání.`]);
+  else if (r.reject) a.push(['warn', `Za 24 h ${r.reject} odmítnutých volání (čísla mimo seznam / skryté číslo).`]);
+  if (!r.relay && !r.reject) a.push(['warn', 'Za 24 h žádné sepnutí relé ani volání: zařízení nedostalo povel (nebo je krátce po resetu).']);
+  if (r.days === 0 && !e.POR.dy && !e.FW.dy && !e.BOR.dy) a.push(['warn', 'Běží méně než 1 den.']);
+  if (!a.some(x => x[0] === 'bad')) a.unshift(['ok', 'Bez závažných poruch.']);
+  return a;
+}
+
+function show() {
+  const v = $('code').value;
+  const st = $('state');
+  if (!v.replace(/\D/g, '').length) { st.className = ''; $('resPanel').style.display = $('tabPanel').style.display = 'none'; return; }
+  const r = decode(v);
+  if (r.err) { st.className = 'err'; st.textContent = r.err; $('resPanel').style.display = $('tabPanel').style.display = 'none'; return; }
+  st.className = 'ok'; st.textContent = 'Kód je platný.';
+  $('advice').innerHTML = advise(r).map(([c, t]) => `<li style="color:var(--${c === 'ok' ? 'ok' : c === 'bad' ? 'err' : 'warn'})">${t}</li>`).join('');
+  const rows = EVENTS.map(([k, name], i) => {
+    const x = r.ev[k], cls = x.dy ? 'bad' : x.wk ? 'warn' : '';
+    return `<tr class="${cls}"><td>${i + 1}</td><td>${name}</td><td class="n">${x.wk}${x.wk === 9 ? '+' : ''}</td><td class="n">${x.dy}${x.dy === 9 ? '+' : ''}</td></tr>`;
+  });
+  const one = (n, name, val, cls = '') => `<tr class="${cls}"><td>${n}</td><td>${name}</td><td class="n" colspan="2">${val}</td></tr>`;
+  rows.push(one(8, 'Síla signálu teď', r.signal + ' %', r.signal < 30 ? 'bad' : r.signal < 50 ? 'warn' : ''));
+  rows.push(one(9, 'Doba běhu od posledního resetu', r.days + (r.days === 99 ? '+' : '') + ' dní'));
+  rows.push(one(10, 'Sepnutí relé za 24 h', r.relay + (r.relay === 99 ? '+' : '')));
+  rows.push(one(11, 'Odmítnutá volání za 24 h', r.reject + (r.reject === 99 ? '+' : ''), r.reject ? 'warn' : ''));
+  const pair = (n, name, x) => `<tr class="${x.dy ? 'bad' : x.wk ? 'warn' : ''}"><td>${n}</td><td>${name}</td><td class="n">${x.wk}${x.wk === 9 ? '+' : ''}</td><td class="n">${x.dy}${x.dy === 9 ? '+' : ''}</td></tr>`;
+  rows.push(pair(12, 'Zámek hesla SMS (chybná hesla)', r.lpsw));
+  rows.push(pair(13, 'Zámek kódu CODE (chybné kódy)', r.lcode));
+  $('tab').innerHTML = rows.join('');
+  $('resPanel').style.display = $('tabPanel').style.display = '';
+}
+$('code').addEventListener('input', show);
+const q = new URLSearchParams(location.search).get('k');
+if (q) { $('code').value = q; show(); }
+</script>
+</body>
+</html>
