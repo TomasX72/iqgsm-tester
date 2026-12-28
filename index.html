@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tester iQGSM R1/R4 4G</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #fff; --line: #d9dce1; --text: #1d2229; --muted: #667085;
+    --ok: #1a7f37; --ok-bg: #e7f6ec; --err: #c62828; --err-bg: #fdecea; --run: #1f5fbf; --run-bg: #e8f0fc;
+    --warn: #9a6700; --warn-bg: #fff4d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: #23313f; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header .ver { color: #aab4c0; font-size: 12px; }
+  header .conn { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #888; display: inline-block; }
+  .dot.on { background: #3ccf6e; }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 14px; padding: 14px 18px; height: calc(100vh - 52px); }
+  .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  input[type=text], input[type=password], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .chk { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text); }
+  button { font: inherit; padding: 7px 14px; border-radius: 5px; border: 1px solid #b8bec7; background: #fff; cursor: pointer; }
+  button.primary { background: var(--run); border-color: var(--run); color: #fff; font-weight: 600; }
+  button.danger { background: var(--err); border-color: var(--err); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  #tests { overflow: auto; flex: 1; min-height: 120px; }
+  .test { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid #eef0f3; font-size: 13px; }
+  .test .name { flex: 1; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #eef0f3; color: var(--muted); white-space: nowrap; }
+  .badge.run { background: var(--run-bg); color: var(--run); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.err { background: var(--err-bg); color: var(--err); }
+  .badge.skip { background: var(--warn-bg); color: var(--warn); }
+  #result { border-radius: 8px; padding: 14px 18px; font-size: 22px; font-weight: 700; text-align: center; background: #e9ecf0; color: var(--muted); }
+  #result.ok { background: var(--ok-bg); color: var(--ok); border: 2px solid var(--ok); }
+  #result.err { background: var(--err-bg); color: var(--err); border: 2px solid var(--err); }
+  #result.run { background: var(--run-bg); color: var(--run); border: 2px solid var(--run); }
+  #result small { display: block; font-size: 13px; font-weight: 400; margin-top: 6px; text-align: left; white-space: pre-line; }
+  .status { display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+  .status b { font-weight: 600; }
+  #logwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #log { flex: 1; overflow: auto; background: #10161d; color: #cfd6de; border-radius: 6px; padding: 8px 10px;
+         font: 12.5px/1.45 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-word; }
+  #log .t { color: #5d6b7a; }
+  #log .tx { color: #6cb6ff; }
+  #log .mtx { color: #7f8b98; }
+  #log .mrx { color: #a3aeb9; }
+  #log .ev { color: #56d4a0; }
+  #log .sms { color: #e0a6ff; }
+  #log .rel { color: #ffd166; }
+  #log .ok { color: #3ccf6e; font-weight: 600; }
+  #log .err { color: #ff6b6b; font-weight: 600; }
+  #log .step { color: #fff; font-weight: 600; }
+  #log .info { color: #9fb3c8; font-style: italic; }
+  .manual { display: flex; gap: 8px; margin-top: 8px; }
+  .manual input { flex: 1; font-family: Consolas, monospace; }
+  .logopts { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #nosupport { display: none; background: var(--err-bg); color: var(--err); padding: 10px 18px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tester iQGSM R1/R4 4G</h1><span class="ver">web v1.00</span>
+  <div class="conn">
+    <span class="dot" id="dot"></span><span id="connTxt">Nepřipojeno</span>
+    <button id="btnConnect">Připojit tester</button>
+  </div>
+</header>
+<div id="nosupport">Prohlížeč nepodporuje Web Serial. Otevřete stránku v Google Chrome nebo Microsoft Edge (na PC).</div>
+<main>
+  <div class="col">
+    <div class="panel">
+      <h2>Zkoušené zařízení</h2>
+      <div class="row">
+        <div><label>Typ</label>
+          <select id="dev"><option value="R1">iQGSM-R1 4G</option><option value="R4">iQGSM-R4 4G</option></select></div>
+        <div><label>Heslo (4 číslice)</label><input type="password" id="psw" maxlength="4" autocomplete="off"></div>
+      </div>
+      <label>Tel. číslo zkoušeného zařízení (SIM v zařízení)</label>
+      <input type="text" id="dutNum" placeholder="+420...">
+      <label>Tel. číslo testeru (SIM v testeru)</label>
+      <input type="text" id="tstNum" placeholder="+420...">
+      <div class="row">
+        <div><label>Kód CODE pro test DTMF</label><input type="text" id="code" maxlength="6" placeholder="např. 4826"></div>
+        <div><label>Délka TIMER pro test [s]</label><input type="text" id="timerS" value="5"></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="factory"><label for="factory" style="margin:0;color:inherit">Zařízení po továrním resetu (nastavit heslo SMS PSW)</label></div>
+      <div class="chk"><input type="checkbox" id="cleanupDel" checked><label for="cleanupDel" style="margin:0;color:inherit">Po testu smazat číslo testeru ze seznamu</label></div>
+      <div class="hint">Nastavení se ukládá jen v tomto prohlížeči.</div>
+      <div class="btns">
+        <button class="primary" id="btnStart" disabled>Spustit test</button>
+        <button class="danger" id="btnStop" disabled>Zastavit</button>
+        <button id="btnAll">Vybrat vše</button>
+        <button id="btnNone">Nic</button>
+      </div>
+    </div>
+    <div class="panel" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <h2>Testy</h2>
+      <div id="tests"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div id="result">Připojte tester a spusťte test</div>
+    <div class="panel">
+      <div class="status">
+        <span>Tester: <b id="stTester">–</b></span>
+        <span>LTE: <b id="stLte">–</b></span>
+        <span>Signál CSQ: <b id="stCsq">–</b></span>
+        <span>Relé zařízení: <b id="stRel">–</b></span>
+        <span>Vstup IN: <b id="stIn">–</b></span>
+        <span>Hovor: <b id="stCall">–</b></span>
+      </div>
+    </div>
+    <div class="panel" id="logwrap">
+      <div class="logopts">
+        <h2 style="margin:0">Průběh</h2>
+        <label class="chk" style="margin:0"><input type="checkbox" id="showModem" checked> provoz s modulem</label>
+        <label class="chk" style="margin:0"><input type="checkbox" id="autoscroll" checked> posouvat</label>
+        <span style="margin-left:auto"></span>
+        <button id="btnClear">Vymazat</button>
+        <button id="btnSave">Uložit log</button>
+      </div>
+      <div id="log"></div>
+      <div class="manual">
+        <input type="text" id="manual" placeholder="Ruční povel testeru, např. STATUS, SMS +420... 1234 INFO, CALL +420..., IN 1">
+        <button id="btnSend" disabled>Odeslat</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+// ============================================================================
+// PŘIPOJENÍ K TESTERU (Web Serial, 9600 Bd)
+// ============================================================================
+const $ = id => document.getElementById(id);
+let port = null, writer = null, reader = null, connected = false;
+const lines = [];                   // všechny přijaté řádky {t, s}
+let rxBuf = '';
+let stopReq = false, running = false;
+const st = { rel: null, relMs: 0, inp: null, lte: '–', csq: '–', call: 'IDLE' };
+
+if (!('serial' in navigator)) { $('nosupport').style.display = 'block'; $('btnConnect').disabled = true; }
+
+async function connect() {
+  if (connected) { await disconnect(); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 9600 });
+  } catch (e) { log('err', 'Připojení selhalo: ' + e.message); return; }
+  writer = port.writable.getWriter();
+  connected = true;
+  setConn();
+  log('info', 'Tester připojen (9600 Bd).');
+  readLoop();
+  try { await cmd('PING', 3000); await cmd('LOG 1'); await refreshStatus(); } catch (e) { log('err', e.message); }
+}
+
+async function disconnect() {
+  connected = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  try { await port.close(); } catch (e) {}
+  setConn();
+  log('info', 'Tester odpojen.');
+}
+
+async function readLoop() {
+  const dec = new TextDecoder('latin1');
+  while (connected && port.readable) {
+    reader = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        rxBuf += dec.decode(value);
+        let i;
+        while ((i = rxBuf.indexOf('\n')) >= 0) {
+          const s = rxBuf.slice(0, i).replace(/\r$/, '');
+          rxBuf = rxBuf.slice(i + 1);
+          if (s.length) onLine(s);
+        }
+      }
+    } catch (e) { if (connected) log('err', 'Chyba příjmu: ' + e.message); }
+    finally { reader.releaseLock(); }
+  }
+}
+
+async function write(s) {
+  if (!connected) throw new Error('Tester není připojen');
+  log('tx', '→ ' + s);
+  await writer.write(new TextEncoder().encode(s + '\r\n'));
+}
+
+function setConn() {
+  $('dot').classList.toggle('on', connected);
+  $('connTxt').textContent = connected ? 'Připojeno' : 'Nepřipojeno';
+  $('btnConnect').textContent = connected ? 'Odpojit' : 'Připojit tester';
+  $('btnStart').disabled = !connected || running;
+  $('btnSend').disabled = !connected;
+}
+
+// ============================================================================
+// PŘIJATÝ ŘÁDEK: výpis barevně, stav, uložení pro čekání v testech
+// ============================================================================
+function onLine(s) {
+  lines.push({ t: Date.now(), s });
+  let cls = 'ev';
+  if (s.startsWith('> ')) cls = 'mtx';
+  else if (s.startsWith('< ')) cls = 'mrx';
+  else if (s.startsWith('! ') || s.startsWith('ERR')) cls = 'err';
+  else if (s.startsWith('EV SMS')) cls = 'sms';
+  else if (s.startsWith('EV REL')) cls = 'rel';
+  else if (s.startsWith('OK ')) cls = 'ev';
+  log(cls, '← ' + s);
+  let m;
+  if ((m = s.match(/^EV LTE (\S+)(?: CSQ=(\d+))?/))) { st.lte = m[1]; if (m[2]) st.csq = m[2]; }
+  if ((m = s.match(/^EV REL ([01]) (\d+)/))) { st.rel = +m[1]; }
+  if ((m = s.match(/^OK STATUS LTE=(\S+) CSQ=(\d+) IMEI=(\S*) REL=([01]) IN=([01]) CALL=(\S+)/))) {
+    st.lte = m[1]; st.csq = m[2]; st.rel = +m[4]; st.inp = +m[5]; st.call = m[6];
+  }
+  if ((m = s.match(/^OK IN ([01])/))) st.inp = +m[1];
+  if ((m = s.match(/^OK PING (.*)/))) $('stTester').textContent = m[1];
+  if (s.startsWith('EV CALL END')) st.call = 'IDLE';
+  else if ((m = s.match(/^EV CALL (\S+)/))) st.call = m[1];
+  else if (s.startsWith('EV RING')) st.call = 'RING';
+  showStatus();
+}
+
+function showStatus() {
+  $('stLte').textContent = st.lte;
+  $('stCsq').textContent = st.csq;
+  $('stRel').textContent = st.rel === null ? '–' : (st.rel ? 'SEPNUTO' : 'rozepnuto');
+  $('stIn').textContent = st.inp === null ? '–' : (st.inp ? 'sepnut' : 'rozepnut');
+  $('stCall').textContent = st.call;
+}
+
+// ============================================================================
+// VÝPIS PRŮBĚHU
+// ============================================================================
+const logEl = $('log');
+const logText = [];
+function log(cls, text) {
+  const now = new Date();
+  const ts = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+  logText.push(ts + '  ' + text);
+  const d = document.createElement('div');
+  d.className = cls;
+  if ((cls === 'mtx' || cls === 'mrx') && !$('showModem').checked) d.style.display = 'none';
+  d.innerHTML = '<span class="t">' + ts + '</span>  ' + esc(text);
+  logEl.appendChild(d);
+  if ($('autoscroll').checked) logEl.scrollTop = logEl.scrollHeight;
+}
+function esc(s) { return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+
+// ============================================================================
+// ČEKÁNÍ NA ŘÁDKY A POVELY TESTERU
+// ============================================================================
+class TestFail extends Error {}
+class TestStop extends Error {}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Čeká na řádek (od indexu from), pro který pred vrátí pravdivou hodnotu. Vrací {i, s, m} nebo null.
+function waitFor(pred, timeoutMs, from = lines.length) {
+  const t0 = Date.now();
+  return new Promise((resolve, reject) => {
+    (function poll() {
+      for (; from < lines.length; from++) {
+        const m = pred(lines[from].s);
+        if (m) { const r = { i: from, s: lines[from].s, m }; from++; return resolve(r); }
+      }
+      if (stopReq && running) return reject(new TestStop('Zastaveno'));
+      if (Date.now() - t0 >= timeoutMs) return resolve(null);
+      setTimeout(poll, 40);
+    })();
+  });
+}
+
+// Znak, že tester povel přijal a začal ho provádět (příkaz pro modul ve výpisu)
+const ACK = { SMS: '> AT+CMGS', CALL: '> ATD', DTMF: '> AT+VTS', HANGUP: '> AT+CHUP', ANSWER: '> ATA', AT: '> AT' };
+
+// Povel testeru: čeká na "OK <povel>" / "ERR <povel>". Bez jakékoli reakce do 3 s jeden opakovaný pokus
+// (softwarový UART testeru může výjimečně ztratit znak).
+async function cmd(c, timeoutMs = 5000, mustOk = true) {
+  const name = c.split(' ')[0].toUpperCase();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const from = lines.length;
+    await write(c);
+    const res = s => (s.startsWith('OK ' + name) || s.startsWith('ERR ' + name) || s.startsWith('ERR BUSY') ||
+                      s.startsWith('ERR ?')) && s;
+    const ack = await waitFor(s => res(s) || (ACK[name] && s.startsWith(ACK[name])), 3000, from);
+    if (!ack) { log('info', 'Tester nereaguje, opakuji povel.'); continue; }
+    const r = res(ack.s) ? ack : await waitFor(res, timeoutMs, ack.i + 1);
+    if (!r) throw new TestFail(`Tester nedokončil povel "${c}" do ${timeoutMs / 1000} s`);
+    if (r.s.startsWith('ERR BUSY')) { await sleep(1500); continue; }
+    if (r.s.startsWith('ERR ?')) { log('info', 'Povel nepřijat (porušený přenos?), opakuji.'); continue; }
+    if (r.s.startsWith('OK')) return r.s;
+    if (mustOk) throw new TestFail(`Tester: ${r.s}`);
+    return r.s;
+  }
+  throw new TestFail(`Tester neodpověděl na povel "${c}"`);
+}
+
+async function refreshStatus() { return cmd('STATUS'); }
+
+// ============================================================================
+// POMŮCKY PRO TESTY
+// ============================================================================
+const cfg = {};
+const tail9 = n => n.replace(/\D/g, '').slice(-9);
+const isDut = n => tail9(n) === tail9(cfg.dut);
+
+function step(text) { log('step', '• ' + text); }
+function info(text) { log('info', text); }
+function check(cond, msg) { if (!cond) throw new TestFail(msg); }
+
+// SMS do zařízení; vrací index řádku, od kterého hledat odpověď
+async function sms(text) {
+  step('SMS do zařízení: "' + text.replace(cfg.psw, '****') + '"');
+  const from = lines.length;
+  await cmd('SMS ' + cfg.dut + ' ' + text, 75000);
+  return from;
+}
+// Příkaz s heslem bez odpovědi (zařízení zpracuje; pauza, aby se SMS nepředbíhaly)
+async function setp(text) { await sms(cfg.psw + ' ' + text); await sleep(5000); }
+
+// Čeká na SMS od zařízení odpovídající re; vrací text
+async function expectSms(re, from, timeoutMs = 90000, what = 'odpověď SMS') {
+  const r = await waitFor(s => {
+    const m = s.match(/^EV SMS (\S*) (.*)$/);
+    return m && isDut(m[1]) && m[2];
+  }, timeoutMs, from);
+  check(r, `Nepřišla ${what} do ${timeoutMs / 1000} s`);
+  info('SMS od zařízení: ' + r.m);
+  check(re.test(r.m), `Neočekávaný text SMS: "${r.m}" (očekáváno ${re})`);
+  return { text: r.m, i: r.i };
+}
+async function expectNoSms(from, timeoutMs) {
+  const r = await waitFor(s => { const m = s.match(/^EV SMS (\S*) /); return m && isDut(m[1]); }, timeoutMs, from);
+  check(!r, 'Zařízení odpovědělo, i když nemělo: ' + (r && r.s));
+}
+// Čeká na změnu relé zkoušeného zařízení; vrací ms trvání předchozího stavu
+async function expectRel(state, from, timeoutMs, what) {
+  const r = await waitFor(s => { const m = s.match(/^EV REL ([01]) (\d+)/); return m && +m[1] === state && m; },
+                          timeoutMs, from);
+  check(r, `${what}: relé se ${state ? 'nesepnulo' : 'nerozepnulo'} do ${timeoutMs / 1000} s`);
+  return +r.m[2];
+}
+async function expectNoRel(from, timeoutMs, what) {
+  const r = await waitFor(s => s.startsWith('EV REL '), timeoutMs, from);
+  check(!r, what + ': relé změnilo stav, i když nemělo');
+}
+async function waitLine(prefix, from, timeoutMs) { return waitFor(s => s.startsWith(prefix) && s, timeoutMs, from); }
+
+// Zavolat zařízení a počkat, až hovor skončí (zařízení položí) – vrací index začátku
+async function callDut(maxS = 40) {
+  step('Volám zařízení');
+  const from = lines.length;
+  await cmd('CALL ' + cfg.dut, 15000);
+  const end = await waitLine('EV CALL END', from, maxS * 1000);
+  if (!end) { info('Zařízení hovor nepoložilo, pokládám.'); await cmd('HANGUP', 8000, false); }
+  return from;
+}
+// Ujistit se, že relé je rozepnuté (TEXTOFF), před testem relé
+async function relayOffFirst() {
+  await refreshStatus();
+  if (st.rel === 1) {
+    info('Relé je sepnuté, rozepínám SMS textem.');
+    const f = await sms(cfg.textOff);
+    await expectRel(0, f, 60000, 'Úvodní rozepnutí');
+  }
+}
+
+// ============================================================================
+// SEZNAM TESTŮ
+// ============================================================================
+const TESTS = [
+  { id: 'prep', name: 'Příprava: tester připraven, síť', dev: 'R1R4', fixed: true, run: async () => {
+      await cmd('PING', 3000);
+      await cmd('LOG 1');
+      await cmd('IN ' + (cfg.dev === 'R4' ? 1 : 0));
+      step('Čekám na přihlášení modulu testeru do sítě');
+      const t0 = Date.now();
+      for (;;) {
+        await refreshStatus();
+        if (st.lte === 'READY') break;
+        check(Date.now() - t0 < 150000, 'Modul testeru se nepřihlásil do sítě do 150 s (SIM, anténa?)');
+        await sleep(3000);
+      }
+      info('Tester v síti, CSQ ' + st.csq);
+  } },
+  { id: 'psw', name: 'Nastavení hesla PSW (po továrním resetu)', dev: 'R1R4', when: () => cfg.factory, run: async () => {
+      const f = await sms('PSW ' + cfg.psw);
+      await expectSms(new RegExp('^Heslo nastaveno: ' + cfg.psw), f, 90000, 'potvrzení hesla');
+  } },
+  { id: 'info', name: 'INFO: odpověď, typ zařízení, verze', dev: 'R1R4', run: async () => {
+      const f = await sms(cfg.psw + ' INFO');
+      const r = await expectSms(/^Info: OUTPUT: (on|off)/, f);
+      const isR4 = /\(R4\./.test(r.text);
+      check(isR4 === (cfg.dev === 'R4'), `Typ zařízení nesouhlasí: odpověď ${isR4 ? 'R4' : 'R1'}, zvoleno ${cfg.dev}`);
+      check(/SN:\d{6}\)/.test(r.text), 'V INFO chybí sériové číslo SN');
+      const v = r.text.match(/\((?:R4|R14G)\.([\d.]+),/);
+      if (v) info('Verze FW zařízení: ' + v[1]);
+  } },
+  { id: 'help', name: 'HELP / HELP EN: 2 SMS nápovědy', dev: 'R1R4', run: async () => {
+      let f = await sms(cfg.psw + ' HELP');
+      let a = await expectSms(/^1\/2 Prikazy:/, f, 90000, '1. SMS nápovědy');
+      let b = await expectSms(/^2\/2 /, a.i + 1, 60000, '2. SMS nápovědy');
+      check(/NUMAL/.test(b.text) === (cfg.dev === 'R4'), 'Nápověda 2/2 neodpovídá typu zařízení (NUMAL)');
+      await sleep(3000);
+      f = await sms(cfg.psw + ' HELP EN');
+      a = await expectSms(/^1\/2 Use:/, f, 90000, '1. SMS nápovědy EN');
+      await expectSms(/^2\/2 .*(toggle)/, a.i + 1, 60000, '2. SMS nápovědy EN');
+  } },
+  { id: 'badpsw', name: 'Špatné heslo: bez odpovědi', dev: 'R1R4', run: async () => {
+      const bad = cfg.psw.slice(0, 3) + String((+cfg.psw[3] + 1) % 10);
+      const f = await sms(bad + ' INFO');
+      step('Čekám 30 s, zda zařízení neodpoví');
+      await expectNoSms(f, 30000);
+  } },
+  { id: 'setup', name: 'Nastavení: ADD, CONTROL, RING, TIMER, CONFIG, FIND', dev: 'R1R4', run: async () => {
+      await setp('ADD ' + cfg.tst);
+      await setp('CONTROL 3');
+      await setp('RING 1');
+      await setp('CODE 0');
+      await setp('TIMER ' + cfg.timerTxt);
+      let f = await sms(cfg.psw + ' CONFIG');
+      const r = await expectSms(/^Config: CONTROL: 3\(CALL\+SMS\)/, f);
+      check(r.text.includes('TIMER: ' + cfg.timerTxt), 'CONFIG: TIMER neodpovídá ' + cfg.timerTxt);
+      check(/RING:1\b/.test(r.text), 'CONFIG: RING neodpovídá 1');
+      check(/CODE: off/.test(r.text), 'CONFIG: CODE není off');
+      await sleep(3000);
+      f = await sms(cfg.psw + ' FIND ' + cfg.tst);
+      await expectSms(/nalezeno :-\)/, f, 90000, 'odpověď FIND');
+  } },
+  { id: 'ring', name: 'Prozvonění: sepnutí na dobu TIMER', dev: 'R1R4', run: async () => {
+      await relayOffFirst();
+      const from = await callDut();
+      const on = await expectRel(1, from, 30000, 'Prozvonění');
+      const offMs = await expectRel(0, from, (cfg.timerS + 5) * 1000, 'Konec TIMER');
+      info(`Relé sepnuto ${offMs} ms (očekáváno ${cfg.timerS * 1000} ms)`);
+      check(Math.abs(offMs - cfg.timerS * 1000) <= 700, `Délka sepnutí ${offMs} ms mimo ${cfg.timerS * 1000} ± 700 ms`);
+  } },
+  { id: 'pulse', name: 'Impulz: TIMER 00:00:01 = 800 ms', dev: 'R1R4', run: async () => {
+      await setp('TIMER 00:00:01');
+      await relayOffFirst();
+      const from = await callDut();
+      await expectRel(1, from, 30000, 'Impulz');
+      const ms = await expectRel(0, from, 6000, 'Konec impulzu');
+      info(`Impulz ${ms} ms (očekáváno 800 ms)`);
+      check(Math.abs(ms - 800) <= 200, `Délka impulzu ${ms} ms mimo 800 ± 200 ms`);
+  } },
+  { id: 'text', name: 'SMS texty TEXTON / TEXTOFF (bez hesla)', dev: 'R1R4', run: async () => {
+      await setp('TIMER 0');
+      await setp('TEXTON TESTON');
+      await setp('TEXTOFF TESTOFF');
+      cfg.textOff = 'TESTOFF';
+      await relayOffFirst();
+      let f = await sms('TESTON');
+      await expectRel(1, f, 60000, 'TEXTON');
+      await sleep(3000);
+      f = await sms(cfg.psw + ' INFO');
+      await expectSms(/^Info: OUTPUT: on/, f, 90000, 'INFO (OUTPUT: on)');
+      await sleep(3000);
+      f = await sms('TESTOFF');
+      await expectRel(0, f, 60000, 'TEXTOFF');
+  } },
+  { id: 'code', name: 'CODE: klávesnice DTMF (kód*1#, kód*0#, chybný kód)', dev: 'R1R4', run: async () => {
+      check(/^\d{4,6}$/.test(cfg.code), 'Kód CODE musí mít 4-6 číslic');
+      await setp('TIMER 0');
+      await setp('CODE ' + cfg.code);
+      let f = await sms(cfg.psw + ' CONFIG');
+      await expectSms(/CODE: on/, f, 90000, 'CONFIG (CODE: on)');
+      await relayOffFirst();
+      const dial = async (keys, what) => {
+        step(what);
+        const from = lines.length;
+        await cmd('CALL ' + cfg.dut, 15000);
+        const act = await waitLine('EV CALL ACTIVE', from, 30000);
+        check(act, what + ': zařízení hovor nepřijalo (CODE zapnuto?)');
+        await sleep(2500);          // úvodní tón zařízení
+        await cmd('DTMF ' + keys, 20000);
+        return from;
+      };
+      // kód*1# = sepnout
+      let from = await dial(cfg.code + '*1#', 'Volám, zadávám kód*1#');
+      await expectRel(1, from, 10000, 'kód*1#');
+      if (await waitLine('EV DTMF', from, 100)) info('Tester slyšel tóny zařízení (EV DTMF).');
+      if (!(await waitLine('EV CALL END', from, 12000))) { info('Zařízení nepoložilo, pokládám.'); await cmd('HANGUP', 8000, false); }
+      await sleep(3000);
+      // kód*0# = rozepnout
+      from = await dial(cfg.code + '*0#', 'Volám, zadávám kód*0#');
+      await expectRel(0, from, 10000, 'kód*0#');
+      if (!(await waitLine('EV CALL END', from, 12000))) await cmd('HANGUP', 8000, false);
+      await sleep(3000);
+      // chybný kód: relé beze změny
+      const bad = cfg.code.slice(0, -1) + String((+cfg.code.slice(-1) + 1) % 10);
+      from = await dial(bad + '*1#', 'Volám, zadávám chybný kód');
+      await expectNoRel(from, 6000, 'Chybný kód');
+      await cmd('HANGUP', 8000, false);
+      await sleep(3000);
+      await setp('CODE 0');
+  } },
+  { id: 'input', name: 'R4: vstup IN v INFO (open / close)', dev: 'R4', run: async () => {
+      await setp('DELAY 0');
+      await cmd('IN 0');
+      await sleep(1500);
+      let f = await sms(cfg.psw + ' INFO');
+      await expectSms(/INPUT: open/, f, 90000, 'INFO (INPUT: open)');
+      await cmd('IN 1');
+      await sleep(1500);
+      await sleep(2000);
+      f = await sms(cfg.psw + ' INFO');
+      await expectSms(/INPUT: close/, f, 90000, 'INFO (INPUT: close)');
+  } },
+  { id: 'alarm', name: 'R4: alarm – rozpojení IN, volání na NUMAL', dev: 'R4', run: async () => {
+      await setp('NUMAL ' + cfg.tst);
+      await setp('DELAY 00:00:05');
+      await cmd('IN 1');
+      await sleep(3000);
+      step('Rozpojuji vstup IN, čekám na volání (DELAY 5 s)');
+      const from = lines.length;
+      await cmd('IN 0');
+      const ring = await waitFor(s => { const m = s.match(/^EV RING (\S*)/); return m && isDut(m[1]); }, 50000, from);
+      check(ring, 'Zařízení po rozpojení IN nevolalo na NUMAL do 50 s');
+      await sleep(2000);
+      step('Odmítám hovor (alarm doručen)');
+      await cmd('HANGUP', 8000, false);
+      await sleep(3000);
+      await cmd('IN 1');
+      await setp('DELAY 0');
+      await setp('DELAL');
+  } },
+  { id: 'list', name: 'LIST: číslo testeru v seznamu', dev: 'R1R4', run: async () => {
+      const f = await sms(cfg.psw + ' LIST');
+      const r = await expectSms(/\d+:/, f, 90000, 'výpis LIST');
+      check(r.text.replace(/\D/g, '').includes(tail9(cfg.tst)), 'Číslo testeru ve výpisu LIST chybí');
+  } },
+];
+
+// Úklid po testu (běží vždy po přípravě): výchozí hodnoty, případně smazání čísla testeru
+async function cleanup() {
+  step('Úklid: výchozí nastavení');
+  try {
+    await setp('CODE 0');
+    await setp('TIMER 00:00:01');
+    await setp('TEXTON on');
+    await setp('TEXTOFF off');
+    if (cfg.dev === 'R4') { await setp('DELAY 0'); await setp('DELAL'); }
+    await cmd('IN ' + (cfg.dev === 'R4' ? 1 : 0), 5000, false);
+    if (cfg.cleanupDel) {
+      await setp('DEL ' + cfg.tst);
+      const f = await sms(cfg.psw + ' FIND ' + cfg.tst);
+      await expectSms(/nenalezeno/, f, 90000, 'odpověď FIND po DEL');
+    }
+    return null;
+  } catch (e) { return e.message; }
+}
+
+// ============================================================================
+// SEZNAM TESTŮ V PANELU A SPUŠTĚNÍ
+// ============================================================================
+function renderTests() {
+  const dev = $('dev').value;
+  const sel = JSON.parse(localStorage.getItem('iqgsmTestSel') || '{}');
+  $('tests').innerHTML = '';
+  for (const t of TESTS) {
+    if (!t.dev.includes(dev)) continue;
+    const d = document.createElement('div');
+    d.className = 'test';
+    d.innerHTML = `<input type="checkbox" id="t_${t.id}" ${t.fixed ? 'checked disabled' : (sel[t.id] === false ? '' : 'checked')}>
+      <label class="name" for="t_${t.id}" style="margin:0;color:inherit">${t.name}</label>
+      <span class="badge" id="b_${t.id}">–</span>`;
+    $('tests').appendChild(d);
+    d.querySelector('input').addEventListener('change', saveSettings);
+  }
+}
+function badge(id, cls, txt) { const b = $('b_' + id); if (b) { b.className = 'badge ' + cls; b.textContent = txt; } }
+
+function readCfg() {
+  const timerS = Math.max(2, Math.min(60, parseInt($('timerS').value, 10) || 5));
+  Object.assign(cfg, {
+    dev: $('dev').value, psw: $('psw').value.trim(), dut: $('dutNum').value.replace(/\s/g, ''),
+    tst: $('tstNum').value.replace(/\s/g, ''), code: $('code').value.trim(), factory: $('factory').checked,
+    cleanupDel: $('cleanupDel').checked, timerS,
+    timerTxt: '00:00:' + String(timerS).padStart(2, '0'), textOff: 'off'
+  });
+  const err = [];
+  if (!/^\d{4}$/.test(cfg.psw)) err.push('Heslo musí mít 4 číslice.');
+  if (tail9(cfg.dut).length < 9) err.push('Zadejte tel. číslo zkoušeného zařízení.');
+  if (tail9(cfg.tst).length < 9) err.push('Zadejte tel. číslo testeru.');
+  return err;
+}
+
+function setResult(cls, title, detail) {
+  const r = $('result');
+  r.className = cls;
+  r.innerHTML = esc(title) + (detail ? '<small>' + esc(detail) + '</small>' : '');
+}
+
+async function runAll() {
+  const err = readCfg();
+  if (err.length) { setResult('err', 'Chybí nastavení', err.join('\n')); return; }
+  saveSettings();
+  running = true; stopReq = false; setConn();
+  $('btnStop').disabled = false;
+  const list = TESTS.filter(t => t.dev.includes(cfg.dev));
+  list.forEach(t => badge(t.id, '', '–'));
+  const fails = [];
+  const t0 = Date.now();
+  setResult('run', 'Test běží…');
+  log('step', `===== TEST ${cfg.dev}, zařízení ${cfg.dut}, tester ${cfg.tst} =====`);
+  let prepOk = false;
+  for (const t of list) {
+    const box = $('t_' + t.id);
+    if ((box && !box.checked) || (t.when && !t.when())) { badge(t.id, 'skip', 'přeskočeno'); continue; }
+    if (stopReq) { badge(t.id, 'skip', 'nespuštěno'); continue; }
+    badge(t.id, 'run', 'běží');
+    setResult('run', 'Test běží: ' + t.name);
+    log('step', '=== ' + t.name + ' ===');
+    try {
+      await t.run();
+      badge(t.id, 'ok', 'OK');
+      log('ok', 'OK: ' + t.name);
+      if (t.id === 'prep') prepOk = true;
+    } catch (e) {
+      const stopped = e instanceof TestStop;
+      badge(t.id, stopped ? 'skip' : 'err', stopped ? 'zastaveno' : 'CHYBA');
+      if (!stopped) { fails.push(t.name + ': ' + e.message); log('err', 'CHYBA: ' + t.name + ': ' + e.message); }
+      if (!stopped && !(e instanceof TestFail)) console.error(e);
+      if (st.call !== 'IDLE') { try { await cmd('HANGUP', 8000, false); } catch (x) {} }
+      if (t.id === 'prep') break;
+    }
+  }
+  if (prepOk && !stopReq) {
+    const c = await cleanup();
+    if (c) fails.push('Úklid: ' + c);
+  }
+  const min = ((Date.now() - t0) / 60000).toFixed(1);
+  if (stopReq) setResult('err', 'Test zastaven', fails.join('\n'));
+  else if (fails.length) setResult('err', `NEÚSPĚCH – ${fails.length} chyb (${min} min)`, fails.join('\n'));
+  else setResult('ok', `TEST ÚSPĚŠNÝ (${min} min)`, 'Ručně zkontrolujte: LED signalizaci, tóny při hovoru s kódem.');
+  log(fails.length || stopReq ? 'err' : 'ok', '===== KONEC TESTU: ' + (fails.length ? fails.length + ' chyb' : stopReq ? 'zastaveno' : 'úspěch') + ' =====');
+  running = false; stopReq = false; setConn();
+  $('btnStop').disabled = true;
+}
+
+// ============================================================================
+// NASTAVENÍ (jen localStorage tohoto prohlížeče) A OVLÁDACÍ PRVKY
+// ============================================================================
+const FIELDS = ['dev', 'psw', 'dutNum', 'tstNum', 'code', 'timerS', 'factory', 'cleanupDel', 'showModem'];
+function saveSettings() {
+  const o = {};
+  for (const f of FIELDS) o[f] = $(f).type === 'checkbox' ? $(f).checked : $(f).value;
+  localStorage.setItem('iqgsmTester', JSON.stringify(o));
+  const sel = {};
+  for (const t of TESTS) { const b = $('t_' + t.id); if (b) sel[t.id] = b.checked; }
+  localStorage.setItem('iqgsmTestSel', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('iqgsmTestSel') || '{}'), sel)));
+}
+function loadSettings() {
+  const o = JSON.parse(localStorage.getItem('iqgsmTester') || '{}');
+  for (const f of FIELDS) if (f in o) { if ($(f).type === 'checkbox') $(f).checked = o[f]; else $(f).value = o[f]; }
+}
+
+$('btnConnect').onclick = connect;
+$('btnStart').onclick = runAll;
+$('btnStop').onclick = () => { stopReq = true; log('err', 'Zastavuji test…'); };
+$('btnAll').onclick = () => { document.querySelectorAll('#tests input:not(:disabled)').forEach(b => b.checked = true); saveSettings(); };
+$('btnNone').onclick = () => { document.querySelectorAll('#tests input:not(:disabled)').forEach(b => b.checked = false); saveSettings(); };
+$('dev').onchange = () => { saveSettings(); renderTests(); };
+for (const f of FIELDS) $(f).addEventListener('change', saveSettings);
+$('showModem').onchange = () => {
+  saveSettings();
+  logEl.querySelectorAll('.mtx, .mrx').forEach(d => d.style.display = $('showModem').checked ? '' : 'none');
+};
+$('btnClear').onclick = () => { logEl.innerHTML = ''; logText.length = 0; };
+$('btnSave').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([logText.join('\r\n')], { type: 'text/plain' }));
+  a.download = 'iQGSM_test_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.txt';
+  a.click();
+};
+async function sendManual() {
+  const c = $('manual').value.trim();
+  if (!c) return;
+  $('manual').value = '';
+  try { await write(c); } catch (e) { log('err', e.message); }
+}
+$('btnSend').onclick = sendManual;
+$('manual').addEventListener('keydown', e => { if (e.key === 'Enter') sendManual(); });
+if ('serial' in navigator) navigator.serial.addEventListener('disconnect', () => { if (connected) disconnect(); });
+
+loadSettings();
+renderTests();
+showStatus();
+</script>
+</body>
+</html>
